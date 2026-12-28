@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FIT30 PRO</title>
-<meta name="description" content="개인 전용 운동·식단·인바디 트래커 (구글 로그인 잠금 및 드라이브 백업 연동)">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<meta name="description" content="화이트톤 운동 스탬프·루틴·식단·인바디 트래커">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
@@ -15,17 +15,21 @@
 <style>
 :root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{background:#f4f4f5;color:#18181b;font-family:'IBM Plex Sans KR',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+body{background:#f4f5f7;color:#18181b;font-family:'IBM Plex Sans KR',system-ui,sans-serif;font-variant-numeric:tabular-nums}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:#ffffff;z-index:30}
-input,select,textarea{color:#18181b;background:#ffffff;border:1px solid #d4d4d8;border-radius:8px;padding:6px 8px;min-width:0}
-input:focus,select:focus,textarea:focus{outline:none;border-color:#10b981;box-shadow:0 0 0 2px rgba(16,185,129,0.18)}
-input[type=checkbox]{width:22px;height:22px;accent-color:#10b981}
-.card{background:#ffffff;border:1px solid #e4e4e7;border-radius:16px;padding:14px;box-shadow:0 1px 2px rgba(0,0,0,0.03)}
-.btn{background:#f4f4f5;color:#18181b;border:1px solid #e4e4e7;border-radius:8px;padding:6px 10px;min-height:34px;display:inline-flex;align-items:center;justify-content:center;gap:4px;font-weight:500;cursor:pointer}
+input,select,textarea{color:#18181b;background:#ffffff;border:1px solid #d4d4d8;border-radius:10px;padding:7px 9px;min-width:0}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#f97316;box-shadow:0 0 0 2px rgba(249,115,22,0.16)}
+input[type=checkbox]{width:20px;height:20px;accent-color:#f97316}
+.card{background:#ffffff;border:1px solid #e5e7eb;border-radius:18px;padding:15px;box-shadow:0 1px 3px rgba(0,0,0,0.03)}
+.subcard{background:#f9fafb;border:1px solid #e5e7eb;border-radius:13px;padding:11px}
+.btn{background:#f4f4f5;color:#18181b;border:1px solid #e4e4e7;border-radius:10px;padding:6px 10px;min-height:34px;display:inline-flex;align-items:center;justify-content:center;gap:4px;font-weight:500;cursor:pointer}
 .btn:active{background:#e4e4e7}
 .btn:disabled{opacity:0.5;cursor:not-allowed}
-.on{background:#10b981;color:#ffffff;border-color:#10b981;font-weight:700}
-.on:active{background:#059669}
+.on{background:#f97316;color:#ffffff;border-color:#f97316;font-weight:700}
+.on:active{background:#ea580c}
+.on-em{background:#10b981;color:#ffffff;border-color:#10b981;font-weight:700}
+.chip{background:#f4f4f5;color:#3f3f46;border:1px solid #e4e7eb;border-radius:999px;padding:6px 11px;font-size:12px;font-weight:500;cursor:pointer}
+.chip-on{background:#fff7ed;color:#c2410c;border-color:#fb923c;font-weight:700}
 .card>div:has(>.namebox){flex-wrap:wrap;justify-content:flex-end}
 .namebox{flex-basis:100%}
 </style>
@@ -51,9 +55,13 @@ const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${Str
 const today=()=>iso(new Date());
 const addDays=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return iso(d)};
 const weekStart=s=>addDays(s,-((new Date(s+'T12:00').getDay()+6)%7));
+const fmtMD=s=>{if(!s)return'';const d=new Date(s+'T12:00');return `${d.getMonth()+1}.${d.getDate()}(${WD[d.getDay()]})`};
+const fmtShortMD=s=>{if(!s)return'';const [,m,d]=s.split('-');return `${+m}/${+d}`};
 const ex=(name,w,reps,sets,lo,hi,rest,done=false)=>({id:uid(),name,lo,hi,rest,sets:Array.from({length:sets},()=>({w,r:reps,done}))});
 
-const DEFAULT_GOALS={kcal:1800,protein:130,water:2000,muscle:30,fat:15,redLimit:2};
+const WD=['일','월','화','수','목','금','토'];
+const WD_MON=['월','화','수','목','금','토','일'];
+const DEFAULT_GOALS={kcal:1800,protein:130,water:2000,muscle:30,fat:15,redLimit:2,weight:65};
 const DEFAULT_QUICK=[
  {id:'q1',name:'웨이 1스쿱',kcal:120,p:25,red:false},
  {id:'q2',name:'닭가슴살 150g',kcal:165,p:35,red:false},
@@ -61,35 +69,68 @@ const DEFAULT_QUICK=[
  {id:'q4',name:'바나나 1개',kcal:100,p:1,red:false},
  {id:'q5',name:'그릭요거트 100g',kcal:100,p:10,red:false}
 ];
+const DEFAULT_SUPPS=[
+ {id:'s1',name:'단백질 쉐이크',desc:'운동 후 1잔 챙기기',icon:'Milk'},
+ {id:'s2',name:'베타알라닌',desc:'매일 정량 챙기기',icon:'Zap'}
+];
+
+const QUICK_EXERCISES=[
+ {name:'어시스트 풀업',cat:'상체',type:'assist',w:30,r:10,s:3,kcalPerSet:12},
+ {name:'랫플다운',cat:'상체',type:'weight',w:35,r:10,s:4,kcalPerSet:11},
+ {name:'시티드 로우',cat:'상체',type:'weight',w:30,r:10,s:3,kcalPerSet:10},
+ {name:'스미스 인클라인 프레스',cat:'상체',type:'weight',w:20,r:8,s:4,kcalPerSet:12},
+ {name:'펙덱플라이',cat:'상체',type:'weight',w:25,r:12,s:3,kcalPerSet:9},
+ {name:'리버스 펙덱플라이',cat:'상체',type:'weight',w:15,r:15,s:3,kcalPerSet:8},
+ {name:'사레레 머신',cat:'상체',type:'weight',w:7.5,r:15,s:4,kcalPerSet:8},
+ {name:'EZ바 컬',cat:'상체',type:'weight',w:10,r:10,s:3,kcalPerSet:7},
+ {name:'케이블 푸쉬다운',cat:'상체',type:'weight',w:15,r:12,s:3,kcalPerSet:7},
+ {name:'숄더 프레스',cat:'상체',type:'weight',w:20,r:8,s:3,kcalPerSet:10},
+ {name:'스미스 힙 쓰러스트',cat:'하체',type:'weight',w:20,r:12,s:3,kcalPerSet:14},
+ {name:'레그프레스',cat:'하체',type:'weight',w:60,r:10,s:3,kcalPerSet:16},
+ {name:'레그 익스텐션',cat:'하체',type:'weight',w:25,r:12,s:3,kcalPerSet:11},
+ {name:'힙 어덕션',cat:'하체',type:'weight',w:30,r:15,s:3,kcalPerSet:9},
+ {name:'힙 어브덕션',cat:'하체',type:'weight',w:30,r:15,s:3,kcalPerSet:9},
+ {name:'천국의 계단',cat:'유산소',type:'cardio',min:10,kcalPerMin:10},
+ {name:'러닝머신 러닝',cat:'유산소',type:'cardio',min:20,kcalPerMin:9},
+ {name:'파워워킹',cat:'유산소',type:'cardio',min:25,kcalPerMin:5.5}
+];
 
 const seed=()=>({
  days:[
-  {title:'상체 밀기 A',cardio:'천국의 계단/인클라인 걷기 25분',cardioDone:false,ex:[
+  {title:'상체 밀기 A',cardio:'천국의 계단 10분',cardioDone:false,ex:[
    ex('스미스 인클라인 프레스',20,8,4,8,10,120),ex('플랫 스미스 벤치',30,8,3,8,10,90),ex('스미스 오버헤드 숄더 프레스',20,8,3,8,10,90),ex('사레레 머신',7.5,15,4,15,15,60),ex('케이블 트라이셉스 푸시다운',15,12,3,12,15,60)]},
   {title:'하체 + 당기기 B',cardio:'',cardioDone:false,ex:[
    ex('레그 프레스 (또는 스미스 스쿼트)',60,10,3,10,12,120),ex('힙 쓰러스트 머신',15,12,3,12,15,90),ex('와이드 랫풀다운',35,8,4,8,12,90),ex('시티드 케이블 로우',30,8,3,8,10,90),ex('리어델트 플라이',15,15,3,15,20,60),ex('EZ바 컬',10,10,3,10,12,60)]},
-  {title:"상체 밀기 A'",cardio:'유산소 25분',cardioDone:false,ex:[
+  {title:"상체 밀기 A'",cardio:'유산소 20분',cardioDone:false,ex:[
    ex('인클라인 덤벨 프레스 (한쪽)',10,8,4,8,12,90),ex('펙덱 플라이',25,12,3,12,15,60),ex('사레레 머신',7.5,15,5,15,20,60),ex('어시스트 딥스 (보조)',30,8,3,8,12,90),ex('덤벨 오버헤드 익스텐션',6,12,3,12,15,60)]},
-  {title:"상체 당기기 B'",cardio:'유산소 25~30분',cardioDone:false,ex:[
+  {title:"상체 당기기 B'",cardio:'유산소 20분',cardioDone:false,ex:[
    ex('어시스트 풀업 (보조)',30,8,4,8,10,90),ex('원암 덤벨 로우 (한쪽)',12,10,4,10,12,90),ex('케이블 페이스 풀',15,15,3,15,20,60),ex('덤벨 해머 컬 (한쪽)',8,10,3,10,12,60),ex('인클라인 덤벨 컬 (한쪽)',6,10,3,10,12,60)]}],
- foods:[],
- water:{},checks:{},redAdj:{},shots:[],
- inbody:[],
- history:[],
+ foods:[],water:{},checks:{},redAdj:{},shots:[],inbody:[],history:[],
  goals:{...DEFAULT_GOALS},
- quickFoods:DEFAULT_QUICK.map(x=>({...x}))
+ quickFoods:DEFAULT_QUICK.map(x=>({...x})),
+ suppItems:DEFAULT_SUPPS.map(x=>({...x})),
+ suppLog:{},
+ bp:[],
+ checkup:{glu:'',chol:'',ldl:'',tg:'',waist:'',note:''},
+ bodyWeight:{}
 });
+
 const valid=d=>d&&Array.isArray(d.days)&&d.days.length>0&&d.days.every(x=>Array.isArray(x.ex))&&Array.isArray(d.foods)&&Array.isArray(d.shots)&&Array.isArray(d.inbody)&&d.water&&d.checks&&d.redAdj;
 const normalize=d=>{
  d.history=Array.isArray(d.history)?d.history:[];
  d.goals={...DEFAULT_GOALS,...(d.goals||{})};
  d.quickFoods=Array.isArray(d.quickFoods)?d.quickFoods:DEFAULT_QUICK.map(x=>({...x}));
+ d.suppItems=Array.isArray(d.suppItems)?d.suppItems:DEFAULT_SUPPS.map(x=>({...x}));
+ d.suppLog=d.suppLog&&typeof d.suppLog==='object'?d.suppLog:{};
+ d.bp=Array.isArray(d.bp)?d.bp:[];
+ d.checkup=d.checkup&&typeof d.checkup==='object'?{glu:'',chol:'',ldl:'',tg:'',waist:'',note:'',...d.checkup}:{glu:'',chol:'',ldl:'',tg:'',waist:'',note:''};
+ d.bodyWeight=d.bodyWeight&&typeof d.bodyWeight==='object'?d.bodyWeight:{};
  return d;
 };
 const load=()=>{try{const d=JSON.parse(localStorage.getItem(KEY));if(valid(d))return normalize(d)}catch(e){}return normalize(seed())};
 
-function Icon({n,s=18}){const x=window.lucide?.icons?.[n];const kids=Array.isArray(x?.[2])?x[2]:Array.isArray(x?.[0])?x:[];
- return <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{kids.map(([t,a],i)=>React.createElement(t,{key:i,...a}))}</svg>}
+function Icon({n,s=18,cls=''}){const x=window.lucide?.icons?.[n];const kids=Array.isArray(x?.[2])?x[2]:Array.isArray(x?.[0])?x:[];
+ return <svg width={s} height={s} className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{kids.map(([t,a],i)=>React.createElement(t,{key:i,...a}))}</svg>}
 
 function Step({v,step,unit,onChange}){return <div className="flex items-center gap-1">
  <button className="btn !px-2 !min-h-[32px]" aria-label={unit+' 감소'} onClick={()=>onChange(Math.max(0,Math.round((v-step)*10)/10))}>−</button>
@@ -103,7 +144,7 @@ const OPTIONS=[
  ['사레레 머신','덤벨 레터럴 레이즈 (한쪽)','케이블 레터럴 레이즈 (한쪽)'],
  ['케이블 트라이셉스 푸시다운','로프 푸시다운','트라이셉스 익스텐션 머신'],
  ['레그 프레스 (또는 스미스 스쿼트)','핵 스쿼트 머신','브이 스쿼트 머신','레그 익스텐션 머신','레그 컬 머신'],
- ['힙 쓰러스트 머신','스미스 힙 쓰러스트','케이블 힙 익스텐션','힙 어덕션 (이너타이 / 다리 모으기)','힙 어브덕션 (아웃타이 / 다리 벌리기)','루마니안 데드리프트 (허리 주의)','트랩바 데드리프트 (허리 주의)','데드리프트 (허리 주의)'],
+ ['힙 쓰러스트 머신','스미스 힙 쓰러스트','케이블 힙 익스텐션','힙 어덕션 (이너타이 / 다리 모으기)','힙 어브덕션 (아웃타이 / 다리 벌리기)','루마니안 데드리프트 (허리 주의)'],
  ['와이드 랫풀다운','뉴트럴 그립 랫풀다운','해머 하이로우 머신'],
  ['시티드 케이블 로우','체스트 서포티드 로우 머신','해머 로우 머신'],
  ['리어델트 플라이','리버스 펙덱','케이블 리어델트 플라이'],
@@ -120,45 +161,413 @@ const OPTIONS=[
 ];
 
 const ROUTINE_PRESETS=[
- {group:'기본 루틴',title:'상체 밀기 A',cardio:'천국의 계단/인클라인 걷기 25분',items:[['스미스 인클라인 프레스',20,8,4,8,10,120],['플랫 스미스 벤치',30,8,3,8,10,90],['스미스 오버헤드 숄더 프레스',20,8,3,8,10,90],['사레레 머신',7.5,15,4,15,15,60],['케이블 트라이셉스 푸시다운',15,12,3,12,15,60]]},
+ {group:'기본 루틴',title:'상체 밀기 A',cardio:'천국의 계단 10분',items:[['스미스 인클라인 프레스',20,8,4,8,10,120],['플랫 스미스 벤치',30,8,3,8,10,90],['스미스 오버헤드 숄더 프레스',20,8,3,8,10,90],['사레레 머신',7.5,15,4,15,15,60],['케이블 트라이셉스 푸시다운',15,12,3,12,15,60]]},
  {group:'기본 루틴',title:'하체 + 당기기 B',cardio:'',items:[['레그 프레스 (또는 스미스 스쿼트)',60,10,3,10,12,120],['힙 쓰러스트 머신',15,12,3,12,15,90],['와이드 랫풀다운',35,8,4,8,12,90],['시티드 케이블 로우',30,8,3,8,10,90],['리어델트 플라이',15,15,3,15,20,60],['EZ바 컬',10,10,3,10,12,60]]},
- {group:'기본 루틴',title:"상체 밀기 A'",cardio:'유산소 25분',items:[['인클라인 덤벨 프레스 (한쪽)',10,8,4,8,12,90],['펙덱 플라이',25,12,3,12,15,60],['사레레 머신',7.5,15,5,15,20,60],['어시스트 딥스 (보조)',30,8,3,8,12,90],['덤벨 오버헤드 익스텐션',6,12,3,12,15,60]]},
- {group:'기본 루틴',title:"상체 당기기 B'",cardio:'유산소 25~30분',items:[['어시스트 풀업 (보조)',30,8,4,8,10,90],['원암 덤벨 로우 (한쪽)',12,10,4,10,12,90],['케이블 페이스 풀',15,15,3,15,20,60],['덤벨 해머 컬 (한쪽)',8,10,3,10,12,60],['인클라인 덤벨 컬 (한쪽)',6,10,3,10,12,60]]},
- {group:'추천 새 루틴',title:'하체 집중',cardio:'유산소 15분',items:[['레그 프레스 (또는 스미스 스쿼트)',60,10,4,10,12,120],['힙 쓰러스트 머신',20,12,3,12,15,90],['레그 익스텐션 머신',25,12,3,12,15,60],['레그 컬 머신',20,12,3,12,15,60],['힙 어브덕션 (아웃타이 / 다리 벌리기)',30,15,3,12,15,60],['힙 어덕션 (이너타이 / 다리 모으기)',30,15,3,12,15,60]]},
- {group:'추천 새 루틴',title:'가슴·삼두 집중',cardio:'유산소 20분',items:[['스미스 인클라인 프레스',20,8,4,8,10,120],['체스트 프레스 머신',25,10,3,10,12,90],['펙덱 플라이',25,12,3,12,15,60],['케이블 트라이셉스 푸시다운',15,12,3,12,15,60]]},
- {group:'추천 새 루틴',title:'등·이두 집중',cardio:'유산소 20분',items:[['어시스트 풀업 (보조)',30,8,4,8,10,90],['와이드 랫풀다운',35,10,3,8,12,90],['시티드 케이블 로우',30,10,3,8,12,90],['EZ바 컬',10,10,3,10,12,60]]},
- {group:'추천 새 루틴',title:'어깨·팔 집중',cardio:'유산소 20분',items:[['스미스 오버헤드 숄더 프레스',20,8,4,8,10,90],['사레레 머신',7.5,15,5,15,20,60],['리어델트 플라이',15,15,3,15,20,60],['덤벨 해머 컬 (한쪽)',8,10,3,10,12,60],['덤벨 오버헤드 익스텐션',6,12,3,12,15,60]]},
- {group:'추천 새 루틴',title:'전신 순환',cardio:'유산소 20분',items:[['레그 프레스 (또는 스미스 스쿼트)',50,12,3,10,12,90],['체스트 프레스 머신',25,10,3,10,12,90],['와이드 랫풀다운',30,10,3,10,12,90],['사레레 머신',7.5,15,3,15,20,60]]},
- {group:'추천 새 루틴',title:'코어 + 유산소',cardio:'천국의 계단/인클라인 걷기 30분',items:[['플랭크 (초)',0,60,3,45,60,60],['크런치',0,15,3,15,20,60],['행잉 레그레이즈',0,12,3,10,15,60]]}
+ {group:'기본 루틴',title:"상체 밀기 A'",cardio:'유산소 20분',items:[['인클라인 덤벨 프레스 (한쪽)',10,8,4,8,12,90],['펙덱 플라이',25,12,3,12,15,60],['사레레 머신',7.5,15,5,15,20,60],['어시스트 딥스 (보조)',30,8,3,8,12,90],['덤벨 오버헤드 익스텐션',6,12,3,12,15,60]]},
+ {group:'기본 루틴',title:"상체 당기기 B'",cardio:'유산소 20분',items:[['어시스트 풀업 (보조)',30,8,4,8,10,90],['원암 덤벨 로우 (한쪽)',12,10,4,10,12,90],['케이블 페이스 풀',15,15,3,15,20,60],['덤벨 해머 컬 (한쪽)',8,10,3,10,12,60],['인클라인 덤벨 컬 (한쪽)',6,10,3,10,12,60]]},
+ {group:'추천 새 루틴',title:'하체 집중',cardio:'유산소 15분',items:[['레그 프레스 (또는 스미스 스쿼트)',60,10,4,10,12,120],['힙 쓰러스트 머신',20,12,3,12,15,90],['레그 익스텐션 머신',25,12,3,12,15,60],['레그 컬 머신',20,12,3,12,15,60],['힙 어브덕션 (아웃타이 / 다리 벌리기)',30,15,3,12,15,60],['힙 어덕션 (이너타이 / 다리 모으기)',30,15,3,12,15,60]]}
 ];
 const makeRoutineFromPreset=p=>({title:p.title,cardio:p.cardio,cardioDone:false,ex:p.items.map(it=>ex(...it))});
-
-const partOf=n=>/플랭크|크런치|레그레이즈/.test(n)?['코어','#dcfce7','#15803d']:/레그|스쿼트|힙|글루트|런지|어브덕|어덕|이너|아웃|내전|외전|모으기|벌리기|데드리프트/.test(n)?['하체','#ede9fe','#6d28d9']:/풀|로우|컬|리어|리버스/.test(n)?['당기기','#dbeafe','#1d4ed8']:['밀기','#ffedd5','#c2410c'];
-
-const WD=['일','월','화','수','목','금','토'];
+const partOf=n=>/플랭크|크런치|레그레이즈/.test(n)?['코어','#dcfce7','#15803d']:/레그|스쿼트|힙|글루트|런지|어브덕|어덕|이너|아웃|데드리프트/.test(n)?['하체','#ede9fe','#6d28d9']:/풀|로우|컬|리어|리버스/.test(n)?['당기기','#dbeafe','#1d4ed8']:['밀기','#ffedd5','#c2410c'];
 const wdOf=(d,i)=>d.wd??[1,2,4,5][i]??-1;
 const MN={chest:'가슴',sh:'어깨',rear:'후면어깨',back:'등',bi:'이두',tri:'삼두',quad:'허벅지 앞',glute:'둔근',ham:'허벅지 뒤'};
-const RULES=[[/레그 컬/,['ham']],[/데드리프트/,['ham','glute'],['back']],[/힙 어덕|이너타이|내전|모으기/,['quad'],['glute']],[/힙|글루트|어브덕|아웃타이|외전|벌리기/,['glute'],['ham']],[/레그|스쿼트|런지/,['quad'],['glute']],[/리어|리버스|페이스/,['rear'],['back']],[/풀|로우/,['back'],['bi','rear']],[/컬/,['bi']],[/사레|레터럴/,['sh']],[/트라이|푸시다운|익스텐션|스컬/,['tri']],[/숄더|오버헤드 프레스/,['sh'],['tri']],[/딥스/,['chest','tri'],['sh']],[/플라이|펙덱|크로스/,['chest']],[/프레스|벤치/,['chest'],['sh','tri']]];
+const RULES=[[/레그 컬/,['ham']],[/데드리프트/,['ham','glute'],['back']],[/힙 어덕|이너타이/,['quad'],['glute']],[/힙|글루트|어브덕|아웃타이/,['glute'],['ham']],[/레그|스쿼트|런지/,['quad'],['glute']],[/리어|리버스|페이스/,['rear'],['back']],[/풀|로우/,['back'],['bi','rear']],[/컬/,['bi']],[/사레|레터럴/,['sh']],[/트라이|푸시다운|익스텐션|스컬/,['tri']],[/숄더|오버헤드 프레스/,['sh'],['tri']],[/딥스/,['chest','tri'],['sh']],[/플라이|펙덱|크로스/,['chest']],[/프레스|벤치/,['chest'],['sh','tri']]];
 
 function BodyMap({names}){
  const a=new Set(),b=new Set();
  names.forEach(n=>{const r=RULES.find(x=>x[0].test(n));if(r){r[1].forEach(m=>a.add(m));r[2]?.forEach(m=>b.add(m))}});
  const sub=[...b].filter(m=>!a.has(m));
- const c=m=>a.has(m)?'#ef4444':b.has(m)?'#fca5a5':'#d4d4d8';
+ const c=m=>a.has(m)?'#f97316':b.has(m)?'#fdba74':'#e4e4e7';
  const E=(m,x,y,rx,ry)=><ellipse cx={x} cy={y} rx={rx} ry={ry} fill={c(m)}/>;
- const Base=({x})=><g fill="#e4e4e7"><circle cx={x} cy="18" r="12"/><rect x={x-22} y="32" width="44" height="72" rx="12"/></g>;
- return <div><svg viewBox="0 0 240 200" className="w-full max-w-[260px] mx-auto" role="img" aria-label="자극 부위 그림">
+ const Base=({x})=><g fill="#e5e7eb"><circle cx={x} cy="18" r="12"/><rect x={x-22} y="32" width="44" height="72" rx="12"/></g>;
+ return <div><svg viewBox="0 0 240 200" className="w-full max-w-[240px] mx-auto" role="img" aria-label="자극 부위 그림">
   <Base x={60}/><Base x={180}/>
   {[-1,1].map(s=><g key={s}>{E('sh',60+s*27,40,9,9)}{E('chest',60+s*11,48,11,9)}{E('bi',60+s*33,62,6,13)}{E('quad',60+s*12,132,10,28)}
    {E('rear',180+s*27,40,9,9)}{E('back',180+s*10,60,10,19)}{E('tri',180+s*33,62,6,13)}{E('glute',180+s*10,101,11,11)}{E('ham',180+s*12,138,9,24)}
-   <ellipse cx={60+s*37} cy="90" rx="5" ry="14" fill="#e4e4e7"/><ellipse cx={180+s*37} cy="90" rx="5" ry="14" fill="#e4e4e7"/><ellipse cx={60+s*12} cy="178" rx="7" ry="18" fill="#e4e4e7"/><ellipse cx={180+s*12} cy="178" rx="7" ry="18" fill="#e4e4e7"/></g>)}
+   <ellipse cx={60+s*37} cy="90" rx="5" ry="14" fill="#e5e7eb"/><ellipse cx={180+s*37} cy="90" rx="5" ry="14" fill="#e5e7eb"/><ellipse cx={60+s*12} cy="178" rx="7" ry="18" fill="#e5e7eb"/><ellipse cx={180+s*12} cy="178" rx="7" ry="18" fill="#e5e7eb"/></g>)}
   <rect x="50" y="60" width="20" height="38" rx="6" fill="#d4d4d8"/><text x="8" y="12" fontSize="10" fill="#71717a">앞</text><text x="128" y="12" fontSize="10" fill="#71717a">뒤</text></svg>
-  <p className="text-xs text-center text-zinc-600"><b className="text-rose-600">주자극</b> {[...a].map(m=>MN[m]).join(', ')||'없음'}{sub.length>0&&' / 보조 '+sub.map(m=>MN[m]).join(', ')}</p></div>}
+  <p className="text-xs text-center text-zinc-600"><b className="text-orange-600">주자극</b> {[...a].map(m=>MN[m]).join(', ')||'없음'}{sub.length>0&&' / 보조 '+sub.map(m=>MN[m]).join(', ')}</p></div>}
 
-// 운동 코드 fallback 매핑 (기존 시트에 exercise_name 컬럼이 아직 없을 때 대비)
 const EX_CODE_MAP={0:'기타 운동',2:'배드민턴',8:'자전거',9:'실내 자전거',10:'크로스핏/서킷',16:'댄스',29:'자유 운동',35:'등산',37:'등산',53:'플랭크/코어',55:'러닝머신/달리기',56:'러닝',57:'러닝머신',64:'스쿼트',68:'계단 오르기',69:'천국의 계단',70:'근력 운동',71:'스트레칭',74:'수영',79:'걷기',80:'역도',83:'요가'};
 const exLabelOf=r=>r.exercise_name||EX_CODE_MAP[Number(r.exercise_type)]||r.title||`운동(${r.exercise_type??'기타'})`;
 
+// --- 스탬프 홈 탭 (스크린샷 1~4) ---
+function StampHome({data,up,healthData,healthBusy,healthErr,onRefreshHealth}){
+ const [sel,setSel]=useState(today());
+ const [ws,setWs]=useState(()=>weekStart(today()));
+ const [cat,setCat]=useState('전체');
+ const [picked,setPicked]=useState(QUICK_EXERCISES[0].name);
+ const [customName,setCustomName]=useState('');
+ const [inp,setInp]=useState({w:30,r:10,s:3,min:20});
+ const [bpOpen,setBpOpen]=useState(false);
+ const [bpForm,setBpForm]=useState({sys:'',dia:'',pulse:''});
+
+ const latestInbody=[...(data.inbody||[])].sort((a,b)=>b.date.localeCompare(a.date))[0];
+ const curWeight=data.bodyWeight?.[sel]??latestInbody?.w??65;
+
+ const h=data.history||[];
+ const stampedDates=new Set(h.map(x=>x.date));
+ const weekDates=Array.from({length:7},(_,i)=>addDays(ws,i));
+ const weekDone=weekDates.filter(d=>stampedDates.has(d)).length;
+ const monthKey=sel.slice(0,7);
+ const monthDays=new Set(h.filter(x=>x.date.startsWith(monthKey)).map(x=>x.date)).size;
+ const selList=h.filter(x=>x.date===sel);
+ const selKcalManual=selList.reduce((a,x)=>a+(Number(x.kcal)||0),0);
+
+ const hSummary=(healthData?.daily_summary||[]).find(r=>String(r.date).slice(0,10)===sel);
+ const hExercises=(healthData?.recent_exercises||[]).filter(r=>String(r.date).slice(0,10)===sel);
+ const todayKcal=Math.round((Number(hSummary?.calories_dedup)||0)+selKcalManual);
+
+ const filteredEx=cat==='전체'?QUICK_EXERCISES:QUICK_EXERCISES.filter(e=>e.cat===cat);
+ const meta=picked==='__custom__'?{name:customName.trim()||'직접 운동',cat:'상체',type:'weight',kcalPerSet:10}:(QUICK_EXERCISES.find(e=>e.name===picked)||QUICK_EXERCISES[0]);
+ const effectiveLoad=meta.type==='assist'?Math.max(0,Math.round((curWeight-Number(inp.w||0))*10)/10):Number(inp.w||0);
+ const calcVol=meta.type==='cardio'?0:Math.round(effectiveLoad*Number(inp.r||0)*Number(inp.s||0));
+ const estKcal=meta.type==='cardio'?Math.round(Number(inp.min||0)*(meta.kcalPerMin||8)):Math.round(Number(inp.s||0)*(meta.kcalPerSet||10));
+
+ const pickEx=(e)=>{
+  setPicked(e.name);
+  if(e.type==='cardio')setInp(p=>({...p,min:e.min||20}));
+  else setInp(p=>({...p,w:e.w||10,r:e.r||10,s:e.s||3}));
+ };
+
+ const addQuickWorkout=()=>{
+  const title=picked==='__custom__'?(customName.trim()||'직접 입력 운동'):meta.name;
+  const entry=meta.type==='cardio'
+   ?{id:uid(),date:sel,title,vol:0,durationMin:Number(inp.min||0),kcal:estKcal,source:'stamp',ex:[title]}
+   :{id:uid(),date:sel,title,vol:calcVol,kcal:estKcal,source:'stamp',ex:[title],detail:[{name:title,assist:meta.type==='assist',sets:Array.from({length:Math.max(1,Number(inp.s||1))},()=>({w:Number(inp.w||0),r:Number(inp.r||0)}))}]};
+  up(d=>{d.history=[entry,...(d.history||[])].slice(0,400)});
+  if(picked==='__custom__')setCustomName('');
+ };
+
+ const importHealthEx=(r)=>{
+  const label=exLabelOf(r);
+  const mins=Math.round(Number(r.duration_min||0));
+  const entry={id:uid(),date:String(r.date).slice(0,10),title:`[삼성헬스] ${label}`,vol:0,durationMin:mins,source:'samsung_health',healthId:r.id||'',ex:[label]};
+  up(d=>{
+   const exists=(d.history||[]).some(x=>(entry.healthId&&x.healthId===entry.healthId)||(x.date===entry.date&&x.title===entry.title&&x.durationMin===entry.durationMin));
+   if(!exists)d.history=[entry,...(d.history||[])].slice(0,400);
+  });
+ };
+
+ const toggleSupp=(sid)=>up(d=>{
+  const cur=d.suppLog[sel]||{};
+  d.suppLog[sel]={...cur,[sid]:!cur[sid]};
+ });
+
+ const adjustWeight=(delta)=>up(d=>{
+  const next=Math.max(30,Math.round((curWeight+delta)*10)/10);
+  d.bodyWeight[sel]=next;
+ });
+
+ const bpList=(data.bp||[]).filter(b=>b.date===sel);
+ const allBp=[...(data.bp||[])].sort((a,b)=>b.date.localeCompare(a.date));
+ const saveBp=()=>{
+  const sys=Number(bpForm.sys),dia=Number(bpForm.dia);
+  if(!(sys>0&&dia>0))return;
+  up(d=>{d.bp=[{id:uid(),date:sel,sys,dia,pulse:Number(bpForm.pulse)||0},...(d.bp||[])].slice(0,200)});
+  setBpForm({sys:'',dia:'',pulse:''});
+  setBpOpen(false);
+ };
+ const bpBadge=(sys,dia)=>{
+  if(sys<90||dia<60)return ['낮음','text-sky-700 bg-sky-50 border-sky-200'];
+  if(sys<120&&dia<80)return ['정상','text-emerald-700 bg-emerald-50 border-emerald-200'];
+  if(sys<130&&dia<80)return ['주의','text-amber-700 bg-amber-50 border-amber-200'];
+  if(sys<140&&dia<90)return ['전단계','text-orange-700 bg-orange-50 border-orange-200'];
+  return ['고혈압','text-rose-700 bg-rose-50 border-rose-200'];
+ };
+
+ // 삼성헬스 최근 7/14일 미니 바
+ const dailyArr=(healthData?.daily_summary||[]).slice(-14);
+ const maxSteps=Math.max(7000,...dailyArr.map(r=>Number(r.steps||0)));
+ const avgSteps=dailyArr.length?Math.round(dailyArr.reduce((a,r)=>a+Number(r.steps||0),0)/dailyArr.length):0;
+
+ return <div className="space-y-3">
+  {/* 헤더 스탬프 카드 */}
+  <div className="card space-y-3.5">
+   <div className="flex justify-between items-center gap-2">
+    <span className="text-[11px] font-bold tracking-wider text-orange-600 bg-orange-50 border border-orange-200 rounded-full px-2.5 py-0.5">WORKOUT STAMP · 월~일</span>
+    <div className="flex items-center gap-1">
+     <button className="btn !min-h-[28px] !px-2 text-xs" onClick={()=>setWs(addDays(ws,-7))}>◀</button>
+     <button className="btn !min-h-[28px] !px-2.5 text-xs" onClick={()=>{setWs(weekStart(today()));setSel(today())}}>이번 주</button>
+     <button className="btn !min-h-[28px] !px-2 text-xs" onClick={()=>setWs(addDays(ws,7))}>▶</button>
+    </div>
+   </div>
+   <div>
+    <h2 className="text-xl font-bold text-zinc-900">오늘의 운동 스탬프</h2>
+    <p className="text-xs text-zinc-500 mt-0.5">{fmtMD(ws)} ~ {fmtMD(addDays(ws,6))} · 자동 칼로리 & 인바디 추이</p>
+   </div>
+   <div className="grid grid-cols-2 gap-2.5">
+    <div className="subcard">
+     <div className="text-2xl font-bold text-orange-600">{weekDone} <span className="text-zinc-300 font-normal">/</span> <span className="text-zinc-800">7</span></div>
+     <div className="text-[11px] text-zinc-500 mt-0.5">이번 주 달성</div>
+    </div>
+    <div className="subcard">
+     <div className="text-2xl font-bold text-emerald-600">{todayKcal.toLocaleString()} <span className="text-sm font-medium">kcal</span></div>
+     <div className="text-[11px] text-zinc-500 mt-0.5">{sel===today()?'오늘 소모':`${fmtShortMD(sel)} 소모`}</div>
+    </div>
+    <div className="subcard">
+     <div className="text-xl font-bold text-zinc-900">{stampedDates.size}일</div>
+     <div className="text-[11px] text-zinc-500 mt-0.5">누적 스탬프</div>
+    </div>
+    <div className="subcard">
+     <div className="text-xl font-bold text-zinc-900">{monthDays}일</div>
+     <div className="text-[11px] text-zinc-500 mt-0.5">{+sel.slice(5,7)}월 출석</div>
+    </div>
+   </div>
+  </div>
+
+  {/* 이번 주 출석 도장 */}
+  <div className="card space-y-2.5">
+   <div className="flex justify-between items-center">
+    <h3 className="font-bold text-sm text-zinc-900">이번 주 출석 도장</h3>
+    <span className="text-[11px] text-zinc-500">날짜를 누르면 그날 기록 조회</span>
+   </div>
+   <div className="grid grid-cols-7 gap-1.5">
+    {weekDates.map((d,i)=>{
+     const isToday=d===today();
+     const active=d===sel;
+     const done=stampedDates.has(d);
+     return <button key={d} onClick={()=>setSel(d)} className={'relative flex flex-col items-center justify-between rounded-xl py-2 px-0.5 h-[78px] border-2 transition '+(active?'border-orange-500 bg-orange-50/70':'border-dashed '+(done?'border-emerald-300 bg-emerald-50/60':'border-zinc-200 bg-zinc-50/60'))}>
+      {isToday&&<span className="absolute -top-2 bg-orange-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full leading-none">TODAY</span>}
+      <span className={'text-xs font-bold '+(active?'text-orange-700':'text-zinc-700')}>{WD_MON[i]}</span>
+      <span className="text-[10px] text-zinc-500">{fmtShortMD(d)}</span>
+      {done?(
+       <span className="w-6 h-6 rounded-full bg-orange-500 text-white flex items-center justify-center text-xs font-bold shadow-sm">✓</span>
+      ):(
+       <span className="text-[10px] text-zinc-400">도장</span>
+      )}
+     </button>;
+    })}
+   </div>
+  </div>
+
+  {/* 오늘의 운동 기록 (빠른 추가) */}
+  <div className="card space-y-3">
+   <div className="flex justify-between items-center">
+    <h3 className="font-bold text-sm text-zinc-900">오늘의 운동 기록</h3>
+    <span className="text-xs text-zinc-500">{sel===today()?'오늘 · ':''}{fmtMD(sel)}</span>
+   </div>
+   <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+    {['전체','상체','하체','유산소'].map(c=>(
+     <button key={c} onClick={()=>setCat(c)} className={'px-3 py-1 rounded-full text-xs font-bold border transition whitespace-nowrap '+(cat===c?'bg-zinc-900 text-white border-zinc-900':'bg-white text-zinc-600 border-zinc-200')}>{c}</button>
+    ))}
+   </div>
+   <div className="flex flex-wrap gap-1.5">
+    {filteredEx.map(e=>(
+     <button key={e.name} onClick={()=>pickEx(e)} className={'chip '+(picked===e.name?'chip-on':'')}>{e.name}</button>
+    ))}
+    <button onClick={()=>setPicked('__custom__')} className={'chip '+(picked==='__custom__'?'chip-on':'')}>직접 입력</button>
+   </div>
+   <div className="subcard space-y-2.5">
+    {picked==='__custom__'&&<input className="w-full text-xs" placeholder="운동 이름 입력 (예: 스미스 스쿼트)" value={customName} onChange={e=>setCustomName(e.target.value)}/>}
+    {meta.type==='cardio'?(
+     <label className="block space-y-1 text-xs text-zinc-600">
+      <span>운동 시간 (분)</span>
+      <input type="number" className="w-full font-bold" value={inp.min} onChange={e=>setInp({...inp,min:e.target.value})}/>
+     </label>
+    ):(
+     <div className="grid grid-cols-3 gap-2 text-xs text-zinc-600">
+      <label className="space-y-1">
+       <span>{meta.type==='assist'?'보조 무게(kg)':'중량(kg)'}</span>
+       <input type="number" step="0.5" className="w-full font-bold" value={inp.w} onChange={e=>setInp({...inp,w:e.target.value})}/>
+      </label>
+      <label className="space-y-1">
+       <span>횟수(회)</span>
+       <input type="number" className="w-full font-bold" value={inp.r} onChange={e=>setInp({...inp,r:e.target.value})}/>
+      </label>
+      <label className="space-y-1">
+       <span>세트</span>
+       <input type="number" className="w-full font-bold" value={inp.s} onChange={e=>setInp({...inp,s:e.target.value})}/>
+      </label>
+     </div>
+    )}
+    <div className="text-xs text-zinc-600 space-y-0.5">
+     {meta.type==='assist'?(
+      <p>보조 {inp.w}kg(실부하 <b>{effectiveLoad}kg</b>) · {inp.r}회×{inp.s}세트 · 볼륨 <b>{calcVol.toLocaleString()}kg</b></p>
+     ):meta.type==='cardio'?(
+      <p>{meta.name} · <b>{inp.min}분</b> 유산소</p>
+     ):(
+      <p>{inp.w}kg · {inp.r}회×{inp.s}세트 · 볼륨 <b>{calcVol.toLocaleString()}kg</b></p>
+     )}
+     <p className="text-orange-600 font-bold">예상 약 {estKcal} kcal</p>
+    </div>
+    <button className="btn on w-full py-2.5 text-sm shadow-sm" onClick={addQuickWorkout}>+ {sel===today()?'오늘':'선택일'} 운동에 추가</button>
+   </div>
+
+   {selList.length>0?(
+    <div className="space-y-1.5 pt-1">
+     {selList.map(x=>(
+      <div key={x.id} className="flex justify-between items-center bg-zinc-50 border border-zinc-200 rounded-xl px-3 py-2 text-xs">
+       <div>
+        <b className="text-zinc-900">{x.title}</b>
+        <span className="ml-2 text-zinc-500">
+         {x.vol>0&&`${x.vol.toLocaleString()}kg`}
+         {x.vol>0&&x.durationMin>0&&' · '}
+         {x.durationMin>0&&`${x.durationMin}분`}
+         {x.kcal>0&&` · 약 ${x.kcal}kcal`}
+        </span>
+       </div>
+       <button className="text-zinc-400 hover:text-rose-600" onClick={()=>up(d=>{d.history=d.history.filter(z=>z.id!==x.id)})}><Icon n="X" s={14}/></button>
+      </div>
+     ))}
+    </div>
+   ):(
+    <p className="text-xs text-zinc-400 text-center border border-dashed border-zinc-200 rounded-xl py-3">위에서 오늘 한 운동을 추가하면 칼로리와 볼륨이 자동 계산돼요.</p>
+   )}
+
+   {hExercises.length>0&&<div className="border-t border-zinc-100 pt-2 space-y-1.5">
+    <p className="text-[11px] font-bold text-sky-700">삼성헬스 자동수집 세션 ({fmtShortMD(sel)})</p>
+    {hExercises.map((r,idx)=>{
+     const label=exLabelOf(r);
+     const mins=Math.round(Number(r.duration_min||0));
+     const already=selList.some(x=>(r.id&&x.healthId===r.id)||(x.title===`[삼성헬스] ${label}`&&x.durationMin===mins));
+     return <div key={r.id||idx} className="flex justify-between items-center gap-2 bg-sky-50 border border-sky-100 rounded-lg px-2.5 py-1.5 text-xs">
+      <span><b>{label}</b> <span className="text-zinc-500">· {mins}분</span></span>
+      <button className={'btn !min-h-[26px] !px-2 text-[11px] '+(already?'opacity-60':'on-em')} disabled={already} onClick={()=>importHealthEx(r)}>{already?'추가됨':'+ 스탬프'}</button>
+     </div>;
+    })}
+   </div>}
+  </div>
+
+  {/* 보충제 & 체중 연동 */}
+  <div className="card space-y-2.5">
+   <div className="flex justify-between items-center">
+    <h3 className="font-bold text-sm text-zinc-900">보충제 & 체중 연동</h3>
+    <span className="text-xs text-zinc-500">{fmtShortMD(sel)} 기록</span>
+   </div>
+   {(data.suppItems||DEFAULT_SUPPS).map(item=>{
+    const done=!!data.suppLog?.[sel]?.[item.id];
+    return <button key={item.id} onClick={()=>toggleSupp(item.id)} className={'w-full flex justify-between items-center rounded-xl px-3 py-2.5 border transition text-left '+(done?'bg-emerald-50 border-emerald-200':'bg-zinc-50 border-zinc-200')}>
+     <div className="flex items-center gap-2.5">
+      <div className={'w-8 h-8 rounded-lg flex items-center justify-center '+(done?'bg-emerald-100 text-emerald-700':'bg-white border border-zinc-200 text-orange-500')}>
+       <Icon n={item.icon||'Zap'} s={16}/>
+      </div>
+      <div>
+       <div className="text-sm font-bold text-zinc-900">{item.name}</div>
+       <div className="text-[11px] text-zinc-500">{item.desc}</div>
+      </div>
+     </div>
+     <span className={'text-xs font-bold px-2.5 py-1 rounded-full '+(done?'bg-emerald-600 text-white':'bg-white border border-zinc-300 text-zinc-500')}>{done?'완료':'대기'}</span>
+    </button>;
+   })}
+   <div className="flex justify-between items-center pt-1">
+    <div>
+     <div className="text-sm font-bold text-zinc-900">오늘 체중</div>
+     <div className="text-[11px] text-zinc-500">어시스트 실부하·칼로리 연동</div>
+    </div>
+    <div className="flex items-center gap-2">
+     <button className="btn !w-8 !h-8 !p-0" onClick={()=>adjustWeight(-0.1)}>−</button>
+     <span className="text-base font-bold text-zinc-900 w-16 text-center">{curWeight.toFixed(1)}kg</span>
+     <button className="btn !w-8 !h-8 !p-0" onClick={()=>adjustWeight(0.1)}>+</button>
+    </div>
+   </div>
+  </div>
+
+  {/* 혈압 기록 */}
+  <div className="card space-y-2.5">
+   <div className="flex justify-between items-center">
+    <div>
+     <h3 className="font-bold text-sm text-zinc-900">혈압 기록</h3>
+     <p className="text-[11px] text-zinc-500">{fmtMD(sel)}</p>
+    </div>
+    <button className="btn !min-h-[30px] text-xs" onClick={()=>setBpOpen(!bpOpen)}>{bpOpen?'닫기':'+ 혈압 입력'}</button>
+   </div>
+   {bpOpen&&<div className="subcard space-y-2">
+    <div className="grid grid-cols-3 gap-1.5 text-xs">
+     <input type="number" placeholder="수축기" value={bpForm.sys} onChange={e=>setBpForm({...bpForm,sys:e.target.value})}/>
+     <input type="number" placeholder="이완기" value={bpForm.dia} onChange={e=>setBpForm({...bpForm,dia:e.target.value})}/>
+     <input type="number" placeholder="맥박(선택)" value={bpForm.pulse} onChange={e=>setBpForm({...bpForm,pulse:e.target.value})}/>
+    </div>
+    <button className="btn on w-full text-xs" onClick={saveBp}>혈압 저장</button>
+   </div>}
+   {bpList.length>0?(
+    <div className="space-y-1.5">
+     {bpList.map(b=>{
+      const [lbl,cls]=bpBadge(b.sys,b.dia);
+      return <div key={b.id} className="flex justify-between items-center subcard text-xs">
+       <div className="flex items-center gap-2">
+        <span className={'px-2 py-0.5 rounded-full border font-bold text-[11px] '+cls}>{lbl}</span>
+        <b className="text-zinc-900">{b.sys} / {b.dia} mmHg</b>
+        {b.pulse>0&&<span className="text-zinc-500">맥박 {b.pulse}</span>}
+       </div>
+       <button className="text-zinc-400 hover:text-rose-600" onClick={()=>up(d=>{d.bp=d.bp.filter(x=>x.id!==b.id)})}><Icon n="X" s={14}/></button>
+      </div>;
+     })}
+    </div>
+   ):(
+    <p className="text-xs text-zinc-400 subcard">이 날짜에 저장된 혈압이 없습니다. &apos;+ 혈압 입력&apos;을 눌러 기록을 남겨 보세요.</p>
+   )}
+   <div className="subcard text-[11px] text-zinc-600 space-y-1">
+    <p className="font-bold text-zinc-700">참고 기준 · 대한고혈압학회 (수축기 / 이완기 mmHg)</p>
+    <p className="flex flex-wrap gap-x-3 gap-y-0.5">
+     <span><b className="text-emerald-600">●</b> 정상 &lt;120/&lt;80</span>
+     <span><b className="text-amber-500">●</b> 주의 120-129/&lt;80</span>
+     <span><b className="text-orange-500">●</b> 전단계 130-139/80-89</span>
+     <span><b className="text-rose-500">●</b> 고혈압 ≥140/≥90</span>
+     <span><b className="text-sky-500">●</b> 낮음 &lt;90/&lt;60</span>
+    </p>
+   </div>
+   {allBp.length>1&&<div className="text-[11px] text-zinc-500 flex justify-between pt-1">
+    <span>최근 기록 {allBp.length}건</span>
+    <span>최신: <b className="text-zinc-800">{allBp[0].sys}/{allBp[0].dia}</b> ({allBp[0].date.slice(5)})</span>
+   </div>}
+  </div>
+
+  {/* 삼성헬스 걸음수 & 활동량 연동 */}
+  <div className="card space-y-3">
+   <div className="flex justify-between items-start gap-2">
+    <div>
+     <h3 className="font-bold text-sm text-zinc-900">삼성헬스 걸음수 & 활동량 연동</h3>
+     <p className="text-[11px] text-zinc-500 mt-0.5">{hSummary?`${fmtMD(String(hSummary.date).slice(0,10))} 기준`:'최근 데이터 기준'}</p>
+    </div>
+    <button className="btn !min-h-[28px] !px-2 text-xs" disabled={healthBusy} onClick={onRefreshHealth}>
+     <Icon n="RefreshCw" s={13}/>{healthBusy?'동기화...':'새로고침'}
+    </button>
+   </div>
+   <span className="inline-block text-[10px] font-bold tracking-wide text-sky-700 bg-sky-50 border border-sky-200 rounded-md px-2 py-0.5">SAMSUNG HEALTH 연동</span>
+   <div className="grid grid-cols-2 gap-2 text-center">
+    <div className="subcard">
+     <div className="text-lg font-bold text-sky-600">{Math.round(Number(hSummary?.steps||0)).toLocaleString()}보</div>
+     <div className="text-[11px] text-zinc-500">총 걸음수</div>
+    </div>
+    <div className="subcard">
+     <div className="text-lg font-bold text-orange-600">{Math.round(Number(hSummary?.calories_dedup||0)).toLocaleString()} kcal</div>
+     <div className="text-[11px] text-zinc-500">활동 소모 칼로리</div>
+    </div>
+    <div className="subcard">
+     <div className="text-lg font-bold text-sky-600">{Number(hSummary?.distance_km||0).toFixed(1)} km</div>
+     <div className="text-[11px] text-zinc-500">이동 거리</div>
+    </div>
+    <div className="subcard">
+     <div className="text-lg font-bold text-sky-600">{Math.round(Number(hSummary?.exercise_min||0))}분</div>
+     <div className="text-[11px] text-zinc-500">활동 시간 (심박 {hSummary?.hr_avg_bpm?Math.round(Number(hSummary.hr_avg_bpm)):'-'})</div>
+    </div>
+   </div>
+   {healthErr&&<p className="text-[11px] text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5">연동 오류: {healthErr}</p>}
+   <div className="subcard space-y-2">
+    <div className="flex justify-between text-[11px] text-zinc-500">
+     <span>최근 일별 걸음수 (초록 = 7,000보 달성)</span>
+     <span>평균 <b className="text-zinc-800">{avgSteps.toLocaleString()}보</b></span>
+    </div>
+    <div className="grid grid-cols-7 gap-1 items-end h-16">
+     {(dailyArr.slice(-7).length?dailyArr.slice(-7):weekDates.map(d=>({date:d,steps:0}))).map((r,i)=>{
+      const ds=String(r.date).slice(0,10);
+      const st=Number(r.steps||0);
+      const hPct=Math.max(10,Math.round(st/maxSteps*100));
+      const isSel=ds===sel;
+      return <button key={ds+i} onClick={()=>setSel(ds)} className="flex flex-col items-center gap-0.5 h-full justify-end">
+       <span className="text-[9px] text-zinc-500">{st>0?Math.round(st/1000)+'k':'0'}</span>
+       <div className={'w-full rounded-t-md transition '+(st>=7000?'bg-emerald-500':'bg-sky-400')+(isSel?' ring-2 ring-orange-500':'')} style={{height:`${hPct}%`,maxHeight:'36px'}}/>
+       <span className={'text-[9px] '+(isSel?'text-orange-600 font-bold':'text-zinc-400')}>{fmtShortMD(ds)}</span>
+      </button>;
+     })}
+    </div>
+   </div>
+  </div>
+ </div>;
+}
+
+// --- 기존 달력 + 삼성헬스 ---
 function Calendar({data,up,healthData}){
  const [sel,setSel]=useState(today());
  const [mon,setMon]=useState(today().slice(0,7));
@@ -172,48 +581,19 @@ function Calendar({data,up,healthData}){
  const hSummary=(healthData?.daily_summary||[]).find(r=>String(r.date).slice(0,10)===sel);
  const hExercises=(healthData?.recent_exercises||[]).filter(r=>String(r.date).slice(0,10)===sel);
 
- const importHealthEx=(r)=>{
-  const label=exLabelOf(r);
-  const title=`[삼성헬스] ${label}`;
-  const mins=Math.round(Number(r.duration_min||0));
-  const entry={
-   id:uid(),
-   date:String(r.date).slice(0,10),
-   title,
-   vol:0,
-   durationMin:mins,
-   source:'samsung_health',
-   healthId:r.id||'',
-   ex:[label]
-  };
-  up(d=>{
-   const exists=(d.history||[]).some(x=>(entry.healthId&&x.healthId===entry.healthId)||(x.date===entry.date&&x.title===entry.title&&x.durationMin===entry.durationMin));
-   if(!exists){d.history=[entry,...(d.history||[])].slice(0,400)}
-  });
- };
-
  const addManual=()=>{
   if(!mf.title.trim())return;
   const exList=mf.note.trim()?mf.note.split(',').map(s=>s.trim()).filter(Boolean):[mf.title.trim()];
-  const entry={
-   id:uid(),
-   date:sel,
-   title:mf.title.trim(),
-   vol:Math.max(0,Number(mf.vol)||0),
-   durationMin:Math.max(0,Number(mf.duration)||0),
-   source:'manual',
-   ex:exList
-  };
-  up(d=>{d.history=[entry,...(d.history||[])].slice(0,400)});
+  up(d=>{d.history=[{id:uid(),date:sel,title:mf.title.trim(),vol:Math.max(0,Number(mf.vol)||0),durationMin:Math.max(0,Number(mf.duration)||0),source:'manual',ex:exList},...(d.history||[])].slice(0,400)});
   setMf({title:'',note:'',duration:'',vol:''});
   setAddOpen(false);
  };
 
  return <div className="card space-y-2.5">
   <div className="flex justify-between items-center">
-   <button className="btn" aria-label="이전 달" onClick={()=>go(-1)}>‹</button>
+   <button className="btn" onClick={()=>go(-1)}>‹</button>
    <h3 className="font-bold text-zinc-900">{y}년 {m}월 운동 기록</h3>
-   <button className="btn" aria-label="다음 달" onClick={()=>go(1)}>›</button>
+   <button className="btn" onClick={()=>go(1)}>›</button>
   </div>
   <div className="grid grid-cols-7 gap-1 text-center text-xs text-zinc-500">
    {WD.map(w=><span key={w} className="font-medium py-1">{w}</span>)}
@@ -223,103 +603,51 @@ function Calendar({data,up,healthData}){
     const s=h.filter(x=>x.date===d);
     const hasHealth=(healthData?.recent_exercises||[]).some(r=>String(r.date).slice(0,10)===d);
     const active=d===sel;
-    return <button key={d} onClick={()=>setSel(d)} className={'rounded-lg h-11 text-sm border transition '+(active?'on':'bg-white border-transparent '+(s.length?'bg-emerald-50 border-emerald-200 text-emerald-800 font-semibold':hasHealth?'bg-sky-50 border-sky-200 text-sky-800':'text-zinc-700 hover:bg-zinc-100'))}>
+    return <button key={d} onClick={()=>setSel(d)} className={'rounded-lg h-11 text-sm border transition '+(active?'on':'bg-white border-transparent '+(s.length?'bg-orange-50 border-orange-200 text-orange-800 font-semibold':hasHealth?'bg-sky-50 border-sky-200 text-sky-800':'text-zinc-700 hover:bg-zinc-100'))}>
      {i+1}
-     {s.length>0?(
-      <span className={'block text-[10px] leading-tight '+(active?'text-emerald-50':'text-emerald-600')}>{s.map(x=>x.source==='samsung_health'?'S':x.title.replace('Day ','D').split(' ')[0]).slice(0,2).join(' ')}</span>
-     ):hasHealth?(
-      <span className={'block text-[9px] leading-tight '+(active?'text-emerald-50':'text-sky-600')}>●</span>
-     ):null}
+     {s.length>0?<span className={'block text-[10px] leading-tight '+(active?'text-orange-50':'text-orange-600')}>●</span>:hasHealth?<span className={'block text-[9px] leading-tight '+(active?'text-orange-50':'text-sky-600')}>●</span>:null}
     </button>;
    })}
   </div>
-
   <div className="flex justify-between items-center pt-1">
    <p className="text-sm font-bold text-zinc-800">{sel}</p>
    <button className={'btn !min-h-[28px] !px-2 text-xs '+(addOpen?'on':'')} onClick={()=>setAddOpen(!addOpen)}>{addOpen?'닫기':'+ 직접 기록 추가'}</button>
   </div>
-
-  {addOpen&&<div className="bg-zinc-50 border border-zinc-200 rounded-xl p-2.5 space-y-2 text-xs">
-   <p className="font-bold text-zinc-700">{sel} 운동 직접 추가</p>
+  {addOpen&&<div className="subcard space-y-2 text-xs">
    <input className="w-full text-xs" placeholder="운동 이름 (예: 천국의 계단, 상체 밀기 A)" value={mf.title} onChange={e=>setMf({...mf,title:e.target.value})}/>
-   <input className="w-full text-xs" placeholder="세부 종목 (쉼표 구분, 자극 부위 지도에 반영)" value={mf.note} onChange={e=>setMf({...mf,note:e.target.value})}/>
+   <input className="w-full text-xs" placeholder="세부 종목 (쉼표 구분)" value={mf.note} onChange={e=>setMf({...mf,note:e.target.value})}/>
    <div className="grid grid-cols-2 gap-1.5">
-    <input type="number" className="text-xs" placeholder="시간 (분, 선택)" value={mf.duration} onChange={e=>setMf({...mf,duration:e.target.value})}/>
-    <input type="number" className="text-xs" placeholder="볼륨 (kg, 선택)" value={mf.vol} onChange={e=>setMf({...mf,vol:e.target.value})}/>
+    <input type="number" className="text-xs" placeholder="시간 (분)" value={mf.duration} onChange={e=>setMf({...mf,duration:e.target.value})}/>
+    <input type="number" className="text-xs" placeholder="볼륨 (kg)" value={mf.vol} onChange={e=>setMf({...mf,vol:e.target.value})}/>
    </div>
-   <button className="btn on w-full text-xs" onClick={addManual}>이 날짜에 기록 저장</button>
+   <button className="btn on w-full text-xs" onClick={addManual}>저장</button>
   </div>}
-
-  {hSummary&&<div className="bg-sky-50 border border-sky-200 rounded-xl px-3 py-2 text-xs text-sky-900 flex justify-between items-center">
-   <span className="font-bold">삼성헬스 요약</span>
-   <span>
-    <b>{Math.round(Number(hSummary.calories_dedup||0)).toLocaleString()}</b> kcal ·
-    심박 <b>{hSummary.hr_avg_bpm?Math.round(Number(hSummary.hr_avg_bpm)):'-'}</b> bpm ·
-    운동 <b>{Math.round(Number(hSummary.exercise_min||0))}</b>분
-   </span>
+  {hSummary&&<div className="bg-sky-50 border border-sky-200 rounded-xl px-3 py-2 text-xs text-sky-900 flex justify-between">
+   <b>삼성헬스</b>
+   <span>{Math.round(Number(hSummary.calories_dedup||0)).toLocaleString()}kcal · 심박 {hSummary.hr_avg_bpm?Math.round(Number(hSummary.hr_avg_bpm)):'-'} · {Math.round(Number(hSummary.exercise_min||0))}분</span>
   </div>}
-
-  {list.map(x=>{
-   const totalSets=x.detail?x.detail.reduce((a,it)=>a+(it.sets?.length||0),0):null;
-   return <div key={x.id} className="text-sm border-t border-zinc-200 pt-2.5 space-y-2">
+  {list.map(x=>(
+   <div key={x.id} className="text-sm border-t border-zinc-200 pt-2 space-y-1.5">
     <div className="flex justify-between items-center">
-     <div>
-      <b className="text-zinc-900">{x.title}</b>
-      <span className="ml-2 text-xs text-zinc-500">
-       {x.vol>0&&`볼륨 ${Math.round(x.vol).toLocaleString()}kg`}
-       {x.vol>0&&x.durationMin>0&&' · '}
-       {x.durationMin>0&&`${x.durationMin}분`}
-       {totalSets!==null?` · ${totalSets}세트`:''}
-      </span>
-     </div>
+     <div><b className="text-zinc-900">{x.title}</b> <span className="text-xs text-zinc-500">{x.vol>0?`${Math.round(x.vol).toLocaleString()}kg`:''} {x.durationMin>0?`${x.durationMin}분`:''}</span></div>
      <button className="text-xs text-zinc-400 hover:text-rose-600" onClick={()=>up(d=>{d.history=d.history.filter(z=>z.id!==x.id)})}>삭제</button>
     </div>
-    {Array.isArray(x.detail)&&x.detail.length>0?(
-     <div className="space-y-1.5">
-      {x.detail.map((it,idx)=>(
-       <div key={idx} className="bg-zinc-50 border border-zinc-200 rounded-lg px-2.5 py-1.5">
-        <div className="flex justify-between items-center gap-2">
-         <span className="font-medium text-zinc-800 text-xs">{it.name}</span>
-         {it.assist&&<span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-200 text-zinc-600">보조</span>}
-        </div>
-        <div className="flex flex-wrap gap-1 mt-1">
-         {it.sets.map((s,si)=>(
-          <span key={si} className="text-[11px] px-1.5 py-0.5 rounded bg-white border border-zinc-200 text-zinc-700">
-           {si+1}세트: <b>{s.w}kg</b> × {s.r}회
-          </span>
-         ))}
-        </div>
-       </div>
-      ))}
-     </div>
-    ):(
-     x.ex?.length>0&&<p className="text-zinc-600 text-xs">{x.ex.join(', ')}</p>
-    )}
-   </div>;
-  })}
-
-  {hExercises.length>0&&<div className="border-t border-zinc-200 pt-2 space-y-1.5">
-   <p className="text-[11px] font-bold text-sky-700">삼성헬스 자동수집 세션</p>
-   {hExercises.map((r,idx)=>{
-    const label=exLabelOf(r);
-    const mins=Math.round(Number(r.duration_min||0));
-    const already=list.some(x=>(r.id&&x.healthId===r.id)||(x.title===`[삼성헬스] ${label}`&&x.durationMin===mins));
-    return <div key={r.id||idx} className="flex justify-between items-center gap-2 bg-sky-50/60 border border-sky-100 rounded-lg px-2.5 py-1.5 text-xs">
-     <div className="text-zinc-800">
-      <b>{label}</b> <span className="text-zinc-500">· {mins}분</span>
-     </div>
-     <button className={'btn !min-h-[26px] !px-2 text-[11px] '+(already?'opacity-60':'on')} disabled={already} onClick={()=>importHealthEx(r)}>
-      {already?'추가됨':'+ 기록 추가'}
-     </button>
-    </div>;
-   })}
-  </div>}
-
-  {list.length?<BodyMap names={list.flatMap(x=>x.ex||[])}/>:(!hExercises.length&&<p className="text-sm text-zinc-400">이 날은 기록이 없어요.</p>)}
+    {Array.isArray(x.detail)&&x.detail.length>0&&<div className="space-y-1">
+     {x.detail.map((it,idx)=>(
+      <div key={idx} className="bg-zinc-50 border border-zinc-200 rounded-lg px-2 py-1 text-xs">
+       <span className="font-medium text-zinc-800">{it.name}</span>
+       <div className="flex flex-wrap gap-1 mt-0.5">{it.sets.map((s,si)=><span key={si} className="px-1.5 py-0.5 rounded bg-white border border-zinc-200 text-[11px]">{si+1}: {s.w}kg×{s.r}</span>)}</div>
+      </div>
+     ))}
+    </div>}
+   </div>
+  ))}
+  {list.length?<BodyMap names={list.flatMap(x=>x.ex||[])}/>:(!hExercises.length&&<p className="text-xs text-zinc-400">이 날은 기록이 없어요.</p>)}
  </div>;
 }
 
-function Workout({data,up,startTimer,onAfterRecord,healthData,healthBusy,healthErr,onRefreshHealth}){
+// --- 루틴 탭 (기존 Workout 유지) ---
+function Workout({data,up,startTimer,onAfterRecord,healthData}){
  const [di,setDi]=useState(()=>Math.max(0,data.days.findIndex((d,i)=>wdOf(d,i)===new Date().getDay())));
  const safeDi=di<data.days.length?di:0;
  const day=data.days[safeDi]||data.days[0];
@@ -328,115 +656,62 @@ function Workout({data,up,startTimer,onAfterRecord,healthData,healthBusy,healthE
  const [del,setDel]=useState(false);
  const [tplOpen,setTplOpen]=useState(false);
  const [customMode,setCustomMode]=useState(false);
-
  useEffect(()=>{if(di>=data.days.length)setDi(0)},[data.days.length,di]);
-
- const latestSummary=healthData?.daily_summary?.length?healthData.daily_summary[healthData.daily_summary.length-1]:null;
 
  const record=()=>{
   const done=day.ex.filter(e=>e.sets.some(s=>s.done));
   if(!done.length){setNote('완료 체크한 세트가 없어요.');return}
   const title=`Day ${safeDi+1} ${day.title}`;
   const vol=done.reduce((a,e)=>a+(/어시스트|보조/.test(e.name)?0:e.sets.reduce((b,s)=>b+(s.done?s.w*s.r:0),0)),0);
-  const detail=done.map(e=>({
-   name:e.name,
-   assist:/어시스트|보조/.test(e.name),
-   sets:e.sets.filter(s=>s.done).map(s=>({w:s.w,r:s.r}))
-  }));
+  const detail=done.map(e=>({name:e.name,assist:/어시스트|보조/.test(e.name),sets:e.sets.filter(s=>s.done).map(s=>({w:s.w,r:s.r}))}));
   const entry={id:uid(),date:recDate||today(),title,vol,ex:done.map(e=>e.name),detail};
   up(d=>{d.history=[entry,...(d.history||[]).filter(x=>!(x.date===entry.date&&x.title===title))].slice(0,400)});
-  setNote(`${entry.date} 세트별 기록을 달력에 저장했어요.`);
+  setNote(`${entry.date} 세트별 기록을 스탬프·달력에 저장했어요.`);
   onAfterRecord?.();
  };
  const edit=f=>up(d=>f(d.days[safeDi]));
  const isPreset=ROUTINE_PRESETS.some(p=>p.title===day.title);
  const applyPreset=(title,addNew=false)=>{
-  const p=ROUTINE_PRESETS.find(x=>x.title===title);
-  if(!p)return;
-  if(addNew){
-   up(d=>{d.days.push({...makeRoutineFromPreset(p),wd:-1})});
-   setDi(data.days.length);
-  }else{
-   edit(d=>{const nr=makeRoutineFromPreset(p);d.title=nr.title;d.cardio=nr.cardio;d.cardioDone=false;d.ex=nr.ex});
-  }
-  setCustomMode(false);
-  setTplOpen(false);
-  setNote('루틴과 운동 종목이 자동으로 적용됐어요.');
+  const p=ROUTINE_PRESETS.find(x=>x.title===title);if(!p)return;
+  if(addNew){up(d=>{d.days.push({...makeRoutineFromPreset(p),wd:-1})});setDi(data.days.length);}
+  else{edit(d=>{const nr=makeRoutineFromPreset(p);d.title=nr.title;d.cardio=nr.cardio;d.cardioDone=false;d.ex=nr.ex});}
+  setCustomMode(false);setTplOpen(false);
  };
 
  return <div className="space-y-3">
-  <div className="card border-sky-200 bg-sky-50/40 space-y-2">
-   <div className="flex justify-between items-center">
-    <div className="text-xs font-bold text-sky-900">
-     삼성헬스 연동 {latestSummary?`(${String(latestSummary.date).slice(5)})`:''}
-    </div>
-    <button className="btn !min-h-[28px] !px-2 text-xs bg-white" disabled={healthBusy} onClick={onRefreshHealth}>
-     <Icon n="RefreshCw" s={13}/>{healthBusy?'불러오는 중...':'새로고침'}
-    </button>
-   </div>
-   {latestSummary?(
-    <div className="grid grid-cols-3 gap-1.5 text-center">
-     <div className="bg-white border border-sky-100 rounded-lg py-1.5 px-1">
-      <div className="text-[10px] text-zinc-500">소비 칼로리</div>
-      <div className="text-sm font-bold text-zinc-900">{Math.round(Number(latestSummary.calories_dedup||0)).toLocaleString()}<span className="text-[10px] font-normal text-zinc-500 ml-0.5">kcal</span></div>
-     </div>
-     <div className="bg-white border border-sky-100 rounded-lg py-1.5 px-1">
-      <div className="text-[10px] text-zinc-500">평균 심박수</div>
-      <div className="text-sm font-bold text-zinc-900">{latestSummary.hr_avg_bpm?Math.round(Number(latestSummary.hr_avg_bpm)):'-'}<span className="text-[10px] font-normal text-zinc-500 ml-0.5">bpm</span></div>
-     </div>
-     <div className="bg-white border border-sky-100 rounded-lg py-1.5 px-1">
-      <div className="text-[10px] text-zinc-500">운동 시간</div>
-      <div className="text-sm font-bold text-zinc-900">{Math.round(Number(latestSummary.exercise_min||0))}<span className="text-[10px] font-normal text-zinc-500 ml-0.5">분</span></div>
-     </div>
-    </div>
-   ):(
-    <p className="text-xs text-zinc-500">{healthErr?`연동 오류: ${healthErr}`:(healthBusy?'데이터를 불러오는 중...':'새로고침을 눌러 삼성헬스 요약을 가져오세요.')}</p>
-   )}
-  </div>
-
   <div className="grid grid-cols-5 gap-1">
-   {data.days.map((d,i)=><button key={i} className={'btn flex-col text-sm !py-1.5 '+(i===safeDi?'on':'')} onClick={()=>{setDi(i);setDel(false);setNote('');setCustomMode(false)}}>D{i+1}<span className={'block text-[10px] '+(i===safeDi?'text-emerald-50':'text-zinc-500')}>{WD[wdOf(d,i)]||'미정'}</span></button>)}
+   {data.days.map((d,i)=><button key={i} className={'btn flex-col text-sm !py-1.5 '+(i===safeDi?'on':'')} onClick={()=>{setDi(i);setDel(false);setNote('');setCustomMode(false)}}>D{i+1}<span className={'block text-[10px] '+(i===safeDi?'text-orange-50':'text-zinc-500')}>{WD[wdOf(d,i)]||'미정'}</span></button>)}
    <button className="btn text-sm" onClick={()=>setTplOpen('new')}>+ 날</button>
   </div>
   <div className="flex gap-1 items-center text-sm text-zinc-700">요일
    <select value={wdOf(day,safeDi)} onChange={v=>{const n=+v.target.value;edit(d=>{d.wd=n})}}><option value={-1}>미정</option>{WD.map((w,i)=><option key={w} value={i}>{w}요일</option>)}</select>
-   <select className="flex-1 font-medium" aria-label="루틴 선택" value={customMode||!isPreset?'__custom__':day.title} onChange={v=>{
-    if(v.target.value==='__custom__'){setCustomMode(true);return}
-    applyPreset(v.target.value,false);
-   }}>
+   <select className="flex-1 font-medium" value={customMode||!isPreset?'__custom__':day.title} onChange={v=>{if(v.target.value==='__custom__'){setCustomMode(true);return}applyPreset(v.target.value,false)}}>
     {['기본 루틴','추천 새 루틴'].map(g=><optgroup key={g} label={g}>{ROUTINE_PRESETS.filter(p=>p.group===g).map(p=><option key={p.title} value={p.title}>{p.title}</option>)}</optgroup>)}
     <option value="__custom__">직접 입력</option>
    </select>
-   {safeDi>=4&&<button className="btn text-xs" onClick={()=>{if(!del){setDel(true);return}up(d=>{d.days.splice(safeDi,1)});setDi(0);setDel(false)}}>{del?'정말 삭제':'날 삭제'}</button>}
+   {safeDi>=4&&<button className="btn text-xs" onClick={()=>{if(!del){setDel(true);return}up(d=>{d.days.splice(safeDi,1)});setDi(0);setDel(false)}}>{del?'삭제 확인':'삭제'}</button>}
   </div>
-  {(customMode||!isPreset)&&<input className="w-full text-sm" aria-label="루틴 이름 직접 입력" placeholder="루틴 이름 직접 입력" value={day.title} onChange={v=>{const t=v.target.value;edit(d=>{d.title=t})}}/>}
+  {(customMode||!isPreset)&&<input className="w-full text-sm" placeholder="루틴 이름 직접 입력" value={day.title} onChange={v=>{const t=v.target.value;edit(d=>{d.title=t})}}/>}
   <div className="flex justify-between items-center gap-1">
    <h2 className="text-sm font-bold text-zinc-800">오늘의 세트</h2>
    <div className="flex gap-1">
     <button className="btn text-xs" onClick={()=>setTplOpen('apply')}><Icon n="LayoutGrid" s={14}/>템플릿</button>
-    <button className="btn text-xs" onClick={()=>edit(d=>{d.ex.forEach(e=>e.sets.forEach(s=>s.done=false));d.cardioDone=false})}>새 세션 (체크 해제)</button>
+    <button className="btn text-xs" onClick={()=>edit(d=>{d.ex.forEach(e=>e.sets.forEach(s=>s.done=false));d.cardioDone=false})}>체크 해제</button>
    </div>
   </div>
-  {tplOpen&&<div className="card space-y-2.5 border-emerald-200 bg-emerald-50/40">
+  {tplOpen&&<div className="card space-y-2 border-orange-200 bg-orange-50/40">
    <div className="flex justify-between items-center">
-    <h3 className="text-sm font-bold text-zinc-900">{tplOpen==='new'?'새 루틴 날 추가':'현재 루틴에 템플릿 적용'}</h3>
+    <h3 className="text-sm font-bold">{tplOpen==='new'?'새 루틴 날 추가':'템플릿 적용'}</h3>
     <button className="btn !min-h-[28px] !px-2 text-xs" onClick={()=>setTplOpen(false)}>닫기</button>
    </div>
-   {tplOpen==='new'&&<button className="btn w-full text-xs" onClick={()=>{up(d=>{d.days.push({title:'새 루틴',cardio:'',wd:-1,ex:[]})});setDi(data.days.length);setTplOpen(false);setCustomMode(true)}}>+ 빈 루틴으로 직접 구성</button>}
-   {['기본 루틴','추천 새 루틴'].map(g=><div key={g} className="space-y-1">
-    <div className="text-[11px] font-bold text-zinc-500">{g}</div>
-    <div className="grid grid-cols-2 gap-1">
-     {ROUTINE_PRESETS.filter(p=>p.group===g).map(p=><button key={p.title} className="btn text-xs flex-col !items-start !py-1.5" onClick={()=>applyPreset(p.title,tplOpen==='new')}>
-      <span className="font-bold text-zinc-800">{p.title}</span>
-      <span className="text-[10px] text-zinc-500">{p.items.length}종목</span>
-     </button>)}
-    </div>
-   </div>)}
+   <div className="grid grid-cols-2 gap-1">
+    {ROUTINE_PRESETS.map(p=><button key={p.title} className="btn text-xs flex-col !items-start !py-1.5" onClick={()=>applyPreset(p.title,tplOpen==='new')}><b>{p.title}</b><span className="text-[10px] text-zinc-500">{p.items.length}종목</span></button>)}
+   </div>
   </div>}
   <div className="card"><h3 className="font-bold text-sm text-zinc-800 mb-1">이 루틴의 자극 부위</h3><BodyMap names={day.ex.map(e=>e.name)}/></div>
   <div className="flex gap-1.5 items-center">
-   <input type="date" className="text-xs py-2" aria-label="기록 날짜" value={recDate} onChange={e=>e.target.value&&setRecDate(e.target.value)}/>
-   <button className="btn on flex-1 py-2.5 text-sm" onClick={record}>세션 완료 기록 (세트별 저장)</button>
+   <input type="date" className="text-xs py-2" value={recDate} onChange={e=>e.target.value&&setRecDate(e.target.value)}/>
+   <button className="btn on flex-1 py-2.5 text-sm" onClick={record}>세션 완료 기록 (스탬프 찍기)</button>
   </div>
   {note&&<p className="text-xs text-center text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg py-1.5">{note}</p>}
   {day.ex.map((e,i)=>{
@@ -450,40 +725,35 @@ function Workout({data,up,startTimer,onAfterRecord,healthData,healthBusy,healthE
       const part=!e.name||e.name==='새 운동'?null:partOf(e.name);
       return <div className="namebox min-w-0 flex flex-wrap items-center gap-1">
        {part&&<span className="text-xs font-bold rounded-md px-2 py-1" style={{background:part[1],color:part[2]}}>{part[0]}</span>}
-       <select className="flex-1 min-w-0 font-bold disabled:opacity-100 disabled:bg-zinc-50" disabled={known&&e.locked!==false} aria-label="운동기구 선택" value={known?e.name:'__c'} onChange={v=>swap(v.target.value==='__c'?'':v.target.value)}>
+       <select className="flex-1 min-w-0 font-bold disabled:bg-zinc-50" disabled={known&&e.locked!==false} value={known?e.name:'__c'} onChange={v=>swap(v.target.value==='__c'?'':v.target.value)}>
         {['밀기','당기기','하체','코어'].map(p=>{const l=[...new Set(list)].filter(n=>partOf(n)[0]===p);return l.length?<optgroup key={p} label={p}>{l.map(n=><option key={n} value={n}>{n}</option>)}</optgroup>:null})}<option value="__c">직접 입력</option></select>
-       {e.name&&<a className="btn text-xs basis-full !text-rose-600 bg-rose-50/60 border-rose-100" target="_blank" rel="noopener noreferrer" href={'https://www.youtube.com/results?search_query='+encodeURIComponent(e.name.replace(/\(.*?\)/g,'').trim()+' 자세')}>▶ 유튜브에서 자세 보기</a>}
-       {!known&&<input className="w-full" aria-label="종목명" placeholder="종목명 입력" value={e.name} onChange={v=>edit(d=>{d.ex[i].name=v.target.value})}/>}
+       {!known&&<input className="w-full" placeholder="종목명 입력" value={e.name} onChange={v=>edit(d=>{d.ex[i].name=v.target.value})}/>}
       </div>})()}
-     <button className={'btn !px-1.5 '+(e.locked===false?'text-amber-600 border-amber-200 bg-amber-50':'text-zinc-500')} aria-label={e.locked===false?'기구 고정하기':'기구 고정 해제'} onClick={()=>edit(d=>{d.ex[i].locked=e.locked===false})}><Icon n={e.locked===false?'LockOpen':'Lock'} s={16}/></button>
-     <button className="btn !px-1.5" aria-label="위로" onClick={()=>move(-1)}><Icon n="ChevronUp" s={16}/></button>
-     <button className="btn !px-1.5" aria-label="아래로" onClick={()=>move(1)}><Icon n="ChevronDown" s={16}/></button>
-     <button className="btn !px-1.5 text-zinc-500" aria-label="종목 삭제" onClick={()=>edit(d=>{d.ex.splice(i,1)})}><Icon n="Trash2" s={16}/></button>
+     <button className={'btn !px-1.5 '+(e.locked===false?'text-amber-600':'text-zinc-500')} onClick={()=>edit(d=>{d.ex[i].locked=e.locked===false})}><Icon n={e.locked===false?'LockOpen':'Lock'} s={15}/></button>
+     <button className="btn !px-1.5" onClick={()=>move(-1)}><Icon n="ChevronUp" s={15}/></button>
+     <button className="btn !px-1.5" onClick={()=>move(1)}><Icon n="ChevronDown" s={15}/></button>
+     <button className="btn !px-1.5 text-zinc-500" onClick={()=>edit(d=>{d.ex.splice(i,1)})}><Icon n="Trash2" s={15}/></button>
     </div>
-    <div className="flex items-center gap-1 text-xs text-zinc-500">목표
-     {['lo','hi'].map(k=><input key={k} type="number" className="w-12 py-1 text-xs" aria-label={k==='lo'?'목표 하단':'목표 상단'} value={e[k]} onChange={v=>edit(d=>{d.ex[i][k]=+v.target.value})}/>)}회, 휴식
-     <select className="py-1 text-xs" value={e.rest} onChange={v=>edit(d=>{d.ex[i].rest=+v.target.value})}>{[60,90,120].map(r=><option key={r} value={r}>{r}초</option>)}</select></div>
-    {e.sets.map((s,j)=><div key={j} className={'flex items-center justify-between rounded-lg px-1.5 py-1 '+(s.done?'bg-emerald-50 border border-emerald-200':'border border-transparent')}>
+    {e.sets.map((s,j)=><div key={j} className={'flex items-center justify-between rounded-lg px-1.5 py-1 '+(s.done?'bg-orange-50 border border-orange-200':'border border-transparent')}>
      <Step v={s.w} step={2.5} unit="kg" onChange={v=>edit(d=>{d.ex[i].sets[j].w=v})}/>
      <Step v={s.r} step={1} unit="회" onChange={v=>edit(d=>{d.ex[i].sets[j].r=v})}/>
-     <input type="checkbox" aria-label={`${j+1}세트 완료`} checked={s.done} onChange={v=>{const c=v.target.checked;edit(d=>{d.ex[i].sets[j].done=c});if(c)startTimer(e.rest,e.name)}}/>
-     <button className="text-zinc-400 hover:text-rose-600 p-1" aria-label="세트 삭제" onClick={()=>edit(d=>{d.ex[i].sets.splice(j,1)})}><Icon n="X" s={14}/></button>
+     <input type="checkbox" checked={s.done} onChange={v=>{const c=v.target.checked;edit(d=>{d.ex[i].sets[j].done=c});if(c)startTimer(e.rest,e.name)}}/>
+     <button className="text-zinc-400 hover:text-rose-600 p-1" onClick={()=>edit(d=>{d.ex[i].sets.splice(j,1)})}><Icon n="X" s={14}/></button>
     </div>)}
-    <button className="btn w-full text-sm" onClick={()=>edit(d=>{const l=d.ex[i].sets.at(-1)||{w:0,r:e.lo};d.ex[i].sets.push({...l,done:false})})}>+ 세트 추가</button>
-    {ready&&<div className="flex justify-between items-center rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 p-2 text-sm">
-     <b>다음 주 증량 가능 ({assist?'보조 -5kg':'+2.5kg'})</b>
-     <button className="btn on !min-h-[30px] text-xs" onClick={()=>edit(d=>{d.ex[i].sets=d.ex[i].sets.map(s=>({w:Math.max(0,s.w+(assist?-5:2.5)),r:e.lo,done:false}))})}>적용</button></div>}
+    <button className="btn w-full text-xs" onClick={()=>edit(d=>{const l=d.ex[i].sets.at(-1)||{w:0,r:e.lo};d.ex[i].sets.push({...l,done:false})})}>+ 세트 추가</button>
+    {ready&&<div className="flex justify-between items-center rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 p-2 text-xs">
+     <b>증량 가능 ({assist?'보조 -5kg':'+2.5kg'})</b>
+     <button className="btn on-em !min-h-[28px] text-xs" onClick={()=>edit(d=>{d.ex[i].sets=d.ex[i].sets.map(s=>({w:Math.max(0,s.w+(assist?-5:2.5)),r:e.lo,done:false}))})}>적용</button></div>}
    </div>})}
   <button className="btn w-full" onClick={()=>edit(d=>{d.ex.push(ex('새 운동',10,10,3,10,12,90))})}>+ 운동 추가</button>
-  {day.cardio?<label className="card flex gap-3 items-center text-sm text-zinc-800"><input type="checkbox" checked={!!day.cardioDone} onChange={v=>{const c=v.target.checked;edit(d=>{d.cardioDone=c})}}/>직후 {day.cardio}</label>
-   :<p className="text-sm text-zinc-400 text-center">이 날은 유산소 없음</p>}
   <Calendar data={data} up={up} healthData={healthData}/>
- </div>}
+ </div>;
+}
 
 function Bar({label,v,max,unit}){
  return <div>
   <div className="flex justify-between text-sm text-zinc-700"><span>{label}</span><span><b className="text-zinc-900">{v}</b> / {max}{unit}</span></div>
-  <div className="h-2.5 bg-zinc-200 rounded-full mt-1 overflow-hidden"><div className="h-2.5 rounded-full bg-emerald-500 transition-all" style={{width:Math.max(0,Math.min(100,v/Math.max(1,max)*100))+'%'}}/></div>
+  <div className="h-2.5 bg-zinc-200 rounded-full mt-1 overflow-hidden"><div className="h-2.5 rounded-full bg-orange-500 transition-all" style={{width:Math.max(0,Math.min(100,v/Math.max(1,max)*100))+'%'}}/></div>
  </div>;
 }
 
@@ -500,20 +770,16 @@ function Diet({data,up,onOpenGoals}){
  const ws=weekStart(date);
  const red=Math.max(0,data.foods.filter(x=>x.red&&x.date>=ws&&x.date<=addDays(ws,6)).length+(data.redAdj[ws]||0));
  const add=x=>up(d=>{d.foods.push({id:uid(),date,...x})});
- const addQuick=()=>{
-  if(!qf.name.trim())return;
-  up(d=>{d.quickFoods=[...(d.quickFoods||[]),{id:uid(),name:qf.name.trim(),kcal:Math.max(0,+qf.kcal),p:Math.max(0,+qf.p),red:!!qf.red}]});
-  setQf({name:'',kcal:'',p:'',red:false});
- };
+ const addQuick=()=>{if(!qf.name.trim())return;up(d=>{d.quickFoods=[...(d.quickFoods||[]),{id:uid(),name:qf.name.trim(),kcal:Math.max(0,+qf.kcal),p:Math.max(0,+qf.p),red:!!qf.red}]});setQf({name:'',kcal:'',p:'',red:false});};
  const shots=[...data.shots].sort((a,b)=>b.date.localeCompare(a.date));
  return <div className="space-y-3">
   <input type="date" className="w-full" value={date} onChange={e=>e.target.value&&setDate(e.target.value)}/>
   <div className="card space-y-3">
    <div className="flex justify-between items-center gap-2">
-    <p className="flex-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 px-2.5 py-2 text-xs">
-     남은 목표: 단백질 <b>{Math.max(0,goals.protein-p)}g</b>, 열량 <b>{Math.max(0,goals.kcal-kcal)}kcal</b>{kcal>goals.kcal&&` (${kcal-goals.kcal}kcal 초과)`}
+    <p className="flex-1 rounded-lg bg-orange-50 border border-orange-200 text-orange-800 px-2.5 py-2 text-xs">
+     남은 목표: 단백질 <b>{Math.max(0,goals.protein-p)}g</b>, 열량 <b>{Math.max(0,goals.kcal-kcal)}kcal</b>
     </p>
-    <button className="btn text-xs whitespace-nowrap" onClick={onOpenGoals}><Icon n="SlidersHorizontal" s={14}/>목표 수정</button>
+    <button className="btn text-xs whitespace-nowrap" onClick={onOpenGoals}><Icon n="SlidersHorizontal" s={14}/>목표</button>
    </div>
    <Bar label="열량" v={kcal} max={goals.kcal} unit="kcal"/>
    <Bar label="단백질" v={p} max={goals.protein} unit="g"/>
@@ -522,111 +788,266 @@ function Diet({data,up,onOpenGoals}){
   </div>
   <div className="card space-y-2.5">
    <div className="flex justify-between items-center">
-    <h3 className="font-bold text-zinc-900">음식 기록</h3>
-    <button className={'btn !min-h-[30px] text-xs '+(editQuick?'on':'')} onClick={()=>setEditQuick(!editQuick)}>{editQuick?'편집 완료':'즐겨찾기 관리'}</button>
+    <h3 className="font-bold text-sm text-zinc-900">음식 기록</h3>
+    <button className={'btn !min-h-[28px] text-xs '+(editQuick?'on':'')} onClick={()=>setEditQuick(!editQuick)}>{editQuick?'완료':'즐겨찾기 관리'}</button>
    </div>
    <div className="flex flex-wrap gap-1">
-    {quick.map(item=><span key={item.id} className="inline-flex items-center">
-     <button className={'btn text-xs '+(editQuick?'!pr-1.5':'')} onClick={()=>!editQuick&&add({name:item.name,kcal:item.kcal,p:item.p,red:!!item.red})}>
-      {editQuick?'':'+ '}{item.name}
-      {editQuick&&<span className="ml-1 text-rose-500 font-bold" onClick={e=>{e.stopPropagation();up(d=>{d.quickFoods=(d.quickFoods||[]).filter(q=>q.id!==item.id)})}}>×</span>}
-     </button>
-    </span>)}
-    {!quick.length&&<span className="text-xs text-zinc-400">등록된 즐겨찾기가 없어요.</span>}
+    {quick.map(item=><button key={item.id} className="chip" onClick={()=>!editQuick&&add({name:item.name,kcal:item.kcal,p:item.p,red:!!item.red})}>
+     {editQuick?'':'+ '}{item.name}{editQuick&&<span className="ml-1 text-rose-500 font-bold" onClick={e=>{e.stopPropagation();up(d=>{d.quickFoods=(d.quickFoods||[]).filter(q=>q.id!==item.id)})}}>×</span>}
+    </button>)}
    </div>
-   {editQuick&&<div className="bg-zinc-50 border border-zinc-200 rounded-xl p-2.5 space-y-2">
-    <p className="text-xs font-bold text-zinc-700">즐겨찾기 메뉴 추가</p>
-    <input className="w-full text-xs" placeholder="메뉴 이름 (예: 고등어구이 정식)" value={qf.name} onChange={e=>setQf({...qf,name:e.target.value})}/>
-    <div className="flex gap-1 items-center">
-     <input type="number" className="flex-1 w-0 text-xs" placeholder="kcal" value={qf.kcal} onChange={e=>setQf({...qf,kcal:e.target.value})}/>
-     <input type="number" className="flex-1 w-0 text-xs" placeholder="단백질 g" value={qf.p} onChange={e=>setQf({...qf,p:e.target.value})}/>
-     <label className="flex items-center gap-1 text-xs text-zinc-700 whitespace-nowrap"><input type="checkbox" checked={qf.red} onChange={e=>setQf({...qf,red:e.target.checked})}/>붉은 육류</label>
-     <button className="btn on text-xs whitespace-nowrap" onClick={addQuick}>등록</button>
-    </div>
+   {editQuick&&<div className="subcard space-y-2">
+    <input className="w-full text-xs" placeholder="메뉴 이름" value={qf.name} onChange={e=>setQf({...qf,name:e.target.value})}/>
+    <div className="flex gap-1"><input type="number" className="flex-1 w-0 text-xs" placeholder="kcal" value={qf.kcal} onChange={e=>setQf({...qf,kcal:e.target.value})}/><input type="number" className="flex-1 w-0 text-xs" placeholder="단백질 g" value={qf.p} onChange={e=>setQf({...qf,p:e.target.value})}/><button className="btn on text-xs" onClick={addQuick}>등록</button></div>
    </div>}
-   <input className="w-full" placeholder="음식 이름" value={f.name} onChange={e=>setF({...f,name:e.target.value})}/>
+   <input className="w-full text-sm" placeholder="음식 이름" value={f.name} onChange={e=>setF({...f,name:e.target.value})}/>
    <div className="flex gap-1">
-    <input type="number" className="flex-1 w-0" placeholder="kcal" value={f.kcal} onChange={e=>setF({...f,kcal:e.target.value})}/>
-    <input type="number" className="flex-1 w-0" placeholder="단백질 g" value={f.p} onChange={e=>setF({...f,p:e.target.value})}/>
-    <label className="flex items-center gap-1 text-xs text-zinc-700"><input type="checkbox" checked={f.red} onChange={e=>setF({...f,red:e.target.checked})}/>붉은 육류</label>
+    <input type="number" className="flex-1 w-0 text-sm" placeholder="kcal" value={f.kcal} onChange={e=>setF({...f,kcal:e.target.value})}/>
+    <input type="number" className="flex-1 w-0 text-sm" placeholder="단백질 g" value={f.p} onChange={e=>setF({...f,p:e.target.value})}/>
+    <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={f.red} onChange={e=>setF({...f,red:e.target.checked})}/>붉은육</label>
     <button className="btn on text-sm" onClick={()=>{if(!f.name)return;add({name:f.name,kcal:Math.max(0,+f.kcal),p:Math.max(0,+f.p),red:f.red});setF({name:'',kcal:'',p:'',red:false})}}>추가</button>
    </div>
-   {list.map(x=><div key={x.id} className="flex justify-between items-center gap-2 text-sm border-t border-zinc-200 pt-2">
-    <span className="text-zinc-800">{x.name}<span className="block text-xs text-zinc-500">{x.kcal}kcal, 단백질 {x.p}g{x.red&&', 붉은 육류'}</span></span>
-    <div className="flex items-center gap-1">
-     <button className="text-xs px-1.5 py-1 rounded border border-zinc-200 text-amber-600 hover:bg-amber-50" title="즐겨찾기에 추가" onClick={()=>{
-      up(d=>{
-       const arr=d.quickFoods||[];
-       if(!arr.some(q=>q.name===x.name)){d.quickFoods=[...arr,{id:uid(),name:x.name,kcal:x.kcal,p:x.p,red:!!x.red}]}
-      });
-     }}>★</button>
-     <button className="text-zinc-400 hover:text-rose-600 p-1" aria-label="삭제" onClick={()=>up(d=>{d.foods=d.foods.filter(y=>y.id!==x.id)})}><Icon n="X" s={16}/></button>
-    </div>
+   {list.map(x=><div key={x.id} className="flex justify-between items-center text-sm border-t border-zinc-100 pt-1.5">
+    <span>{x.name} <span className="text-xs text-zinc-500">({x.kcal}kcal · {x.p}g)</span></span>
+    <button className="text-zinc-400 hover:text-rose-600" onClick={()=>up(d=>{d.foods=d.foods.filter(y=>y.id!==x.id)})}><Icon n="X" s={15}/></button>
    </div>)}
-   {!list.length&&<p className="text-sm text-zinc-400">이 날짜의 기록이 없어요. 위 버튼으로 추가하세요.</p>}
   </div>
-  <div className="card space-y-3"><h3 className="font-bold text-zinc-900">식단 체크리스트</h3>
-   {[['fat','포화지방 10g 미만'],['veg','식사 때 채소 먼저']].map(([k,t])=><label key={k} className="flex gap-2 items-center text-sm text-zinc-700">
-    <input type="checkbox" checked={!!data.checks[date]?.[k]} onChange={e=>{const c=e.target.checked;up(d=>{d.checks[date]={...d.checks[date],[k]:c}})}}/>{t}</label>)}
-   <div className="flex justify-between items-center text-sm text-zinc-700"><span>주간 붉은 육류 <b className="text-zinc-900">{red}/{goals.redLimit}회</b></span>
-    <span className="flex gap-1">{[-1,1].map(n=><button key={n} className="btn !min-h-[30px] text-xs" onClick={()=>up(d=>{if(n<0&&!red)return;d.redAdj[ws]=(d.redAdj[ws]||0)+n})}>{n>0?'+1':'−1'}</button>)}</span></div>
-   {red>=goals.redLimit&&<p className="rounded-lg bg-rose-50 border border-rose-200 text-rose-700 p-2 text-sm">이번 주 붉은 육류 {goals.redLimit}회 도달. 남은 기간은 생선·닭·두부로 바꾸세요.</p>}
-  </div>
-  <div className="card space-y-2"><h3 className="font-bold text-zinc-900">투약 일지</h3>
-   <div className="grid grid-cols-3 gap-1 text-sm">
+  <div className="card space-y-2.5"><h3 className="font-bold text-sm">식단 체크 & 투약</h3>
+   {[['fat','포화지방 10g 미만'],['veg','식사 때 채소 먼저']].map(([k,t])=><label key={k} className="flex gap-2 items-center text-sm"><input type="checkbox" checked={!!data.checks[date]?.[k]} onChange={e=>{const c=e.target.checked;up(d=>{d.checks[date]={...d.checks[date],[k]:c}})}}/>{t}</label>)}
+   <div className="flex justify-between text-sm"><span>주간 붉은 육류 <b>{red}/{goals.redLimit}회</b></span><span className="flex gap-1">{[-1,1].map(n=><button key={n} className="btn !min-h-[28px] text-xs" onClick={()=>up(d=>{if(n<0&&!red)return;d.redAdj[ws]=(d.redAdj[ws]||0)+n})}>{n>0?'+1':'−1'}</button>)}</span></div>
+   <div className="grid grid-cols-3 gap-1 text-xs pt-1">
     <input type="date" value={shot.date} onChange={e=>setShot({...shot,date:e.target.value})}/>
-    <select aria-label="처방 용량" value={shot.dose} onChange={e=>setShot({...shot,dose:e.target.value})}>{['0.25','0.5','1.0','1.7','2.4'].map(v=><option key={v} value={v}>{v}mg</option>)}</select>
-    <select aria-label="주사 부위" value={shot.site} onChange={e=>setShot({...shot,site:e.target.value})}>{['복부 좌','복부 우','허벅지 좌','허벅지 우'].map(v=><option key={v}>{v}</option>)}</select></div>
-   <button className="btn w-full text-sm" onClick={()=>shot.date&&up(d=>{d.shots.push({id:uid(),...shot})})}>투여 기록</button>
-   {shots[0]&&<p className="text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5">다음 투여 예정일: <b>{addDays(shots[0].date,7)}</b></p>}
-   {shots.map(s=><div key={s.id} className="flex justify-between text-sm text-zinc-700 border-t border-zinc-100 pt-1.5"><span>{s.date}, {s.dose}mg, {s.site}</span>
-    <button className="text-zinc-400 hover:text-rose-600" aria-label="삭제" onClick={()=>up(d=>{d.shots=d.shots.filter(y=>y.id!==s.id)})}><Icon n="X" s={16}/></button></div>)}
+    <select value={shot.dose} onChange={e=>setShot({...shot,dose:e.target.value})}>{['0.25','0.5','1.0','1.7','2.4'].map(v=><option key={v} value={v}>{v}mg</option>)}</select>
+    <select value={shot.site} onChange={e=>setShot({...shot,site:e.target.value})}>{['복부 좌','복부 우','허벅지 좌','허벅지 우'].map(v=><option key={v}>{v}</option>)}</select>
+   </div>
+   <button className="btn w-full text-xs" onClick={()=>shot.date&&up(d=>{d.shots.push({id:uid(),...shot})})}>투여 기록</button>
+   {shots[0]&&<p className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5">다음 예정일: <b>{addDays(shots[0].date,7)}</b></p>}
   </div>
- </div>}
+ </div>;
+}
 
-function Chart({rows,k,label,color,unit}){
- const v=rows.map(r=>r[k]),lo=Math.min(...v),hi=Math.max(...v),n=v.length;
- const x=i=>n>1?20+i*280/(n-1):160,y=a=>70-(hi===lo?25:(a-lo)/(hi-lo)*50);
- return <div><div className="flex justify-between text-sm"><span className="text-zinc-700">{label}</span><b style={{color}}>{v.at(-1)}{unit}</b></div>
-  <svg viewBox="0 0 320 92" className="w-full"><polyline fill="none" stroke={color} strokeWidth="2.5" points={v.map((a,i)=>`${x(i)},${y(a)}`).join(' ')}/>
-  {v.map((a,i)=><g key={i}><circle cx={x(i)} cy={y(a)} r="3.5" fill={color}/>{(n<7||i===0||i===n-1)&&<><text x={x(i)} y={y(a)-8} fontSize="10" textAnchor="middle" fill="#18181b">{a}</text><text x={x(i)} y="88" fontSize="9" textAnchor="middle" fill="#71717a">{rows[i].date.slice(5)}</text></>}</g>)}</svg></div>}
+// --- 인바디 탭 (스크린샷 5~7) ---
+function DualChart({rows,mode}){
+ if(!rows.length)return null;
+ const w=320,h=115,padL=24,padR=24,padT=18,padB=22;
+ const n=rows.length;
+ const x=i=>n>1?padL+i*(w-padL-padR)/(n-1):w/2;
+ if(mode==='mf'){
+  const mArr=rows.map(r=>Number(r.m)),fArr=rows.map(r=>Number(r.f));
+  const loM=Math.min(...mArr)-0.5,hiM=Math.max(...mArr)+0.5;
+  const loF=Math.min(...fArr)-1,hiF=Math.max(...fArr)+1;
+  const yM=v=>padT+(hiM===loM?0.5:(hiM-v)/(hiM-loM))*(h-padT-padB);
+  const yF=v=>padT+(hiF===loF?0.5:(hiF-v)/(hiF-loF))*(h-padT-padB);
+  return <div>
+   <div className="flex justify-between text-[11px] mb-1">
+    <span className="font-bold text-zinc-700">골격근·체지방률 흐름</span>
+    <span className="flex gap-2"><span className="text-emerald-600 font-bold">● 골격근(kg)</span><span className="text-orange-500 font-bold">● 체지방률(%)</span></span>
+   </div>
+   <svg viewBox={`0 0 ${w} ${h}`} className="w-full">
+    <polyline fill="none" stroke="#10b981" strokeWidth="2.5" points={mArr.map((v,i)=>`${x(i)},${yM(v)}`).join(' ')}/>
+    <polyline fill="none" stroke="#f97316" strokeWidth="2.5" points={fArr.map((v,i)=>`${x(i)},${yF(v)}`).join(' ')}/>
+    {rows.map((r,i)=><g key={r.date}>
+     <circle cx={x(i)} cy={yM(mArr[i])} r="3.2" fill="#10b981"/>
+     <circle cx={x(i)} cy={yF(fArr[i])} r="3.2" fill="#f97316"/>
+     {(n<=6||i===0||i===n-1)&&<text x={x(i)} y={h-5} fontSize="9" textAnchor="middle" fill="#71717a">{r.date.slice(2,7).replace('-','.')}</text>}
+    </g>)}
+    <text x={x(n-1)} y={yM(mArr[n-1])-7} fontSize="10" fontWeight="700" textAnchor="end" fill="#059669">{mArr[n-1]}</text>
+    <text x={x(n-1)} y={yF(fArr[n-1])+14} fontSize="10" fontWeight="700" textAnchor="end" fill="#ea580c">{fArr[n-1]}%</text>
+   </svg>
+  </div>;
+ }
+ const map={w:['체중','kg','#ea580c',r=>Number(r.w)],fatKg:['체지방량','kg','#e11d48',r=>Number((r.w*r.f/100).toFixed(1))],score:['인바디 점수','점','#0284c7',r=>Number(r.score||0)]};
+ const [label,unit,color,fn]=map[mode]||map.w;
+ const vals=rows.map(fn);
+ const lo=Math.min(...vals),hi=Math.max(...vals);
+ const y=v=>padT+(hi===lo?0.5:(hi-v)/(hi-lo))*(h-padT-padB);
+ return <div>
+  <div className="flex justify-between text-xs mb-1"><span className="font-bold text-zinc-700">{label} 추이</span><b style={{color}}>{vals.at(-1)}{unit}</b></div>
+  <svg viewBox={`0 0 ${w} ${h}`} className="w-full">
+   <polyline fill="none" stroke={color} strokeWidth="2.5" points={vals.map((v,i)=>`${x(i)},${y(v)}`).join(' ')}/>
+   {vals.map((v,i)=><g key={i}>
+    <circle cx={x(i)} cy={y(v)} r="3.2" fill={color}/>
+    {(n<=7||i===0||i===n-1)&&<><text x={x(i)} y={y(v)-7} fontSize="9.5" textAnchor="middle" fill="#18181b">{v}</text><text x={x(i)} y={h-5} fontSize="9" textAnchor="middle" fill="#71717a">{rows[i].date.slice(5)}</text></>}
+   </g>)}
+  </svg>
+ </div>;
+}
 
 function Body({data,up,onOpenGoals}){
  const goals=data.goals||DEFAULT_GOALS;
- const [f,setF]=useState({date:today(),w:'',m:'',f:''});
- const rows=[...data.inbody].sort((a,b)=>a.date.localeCompare(b.date));
- const cur=rows.at(-1),prev=rows.at(-2);
- let drop=0;if(prev){const days=(new Date(cur.date)-new Date(prev.date))/864e5;drop=(prev.w-cur.w)*7/Math.max(7,days)}
- const pct=(start,now,goal)=>start===goal?100:Math.round(Math.max(0,Math.min(1,(now-start)/(goal-start)))*100);
+ const [formOpen,setFormOpen]=useState(false);
+ const [f,setF]=useState({date:today(),w:'',m:'',f:'',score:''});
+ const [cmp,setCmp]=useState('prev');
+ const [cMode,setCMode]=useState('mf');
+ const [tblOpen,setTblOpen]=useState(true);
+ const [chkOpen,setChkOpen]=useState(false);
+ const [chkDraft,setChkDraft]=useState(data.checkup||{});
+
+ const rows=[...(data.inbody||[])].sort((a,b)=>a.date.localeCompare(b.date));
+ const cur=rows.at(-1);
+ const base=cmp==='first'?rows[0]:rows.at(-2);
+ const diff=(k)=>{
+  if(!cur||!base||base.date===cur.date)return null;
+  return Math.round((Number(cur[k]||0)-Number(base[k]||0))*10)/10;
+ };
+ const dScore=diff('score'),dM=diff('m'),dF=diff('f'),dW=diff('w');
+
+ const saveInbody=()=>{
+  if(!f.date||!(+f.w>0&&+f.m>0&&+f.f>0))return;
+  const entry={date:f.date,w:+f.w,m:+f.m,f:+f.f};
+  if(+f.score>0)entry.score=+f.score;
+  up(d=>{d.inbody=d.inbody.filter(r=>r.date!==f.date).concat(entry)});
+  setF({date:today(),w:'',m:'',f:'',score:''});
+  setFormOpen(false);
+ };
+
+ // 최근 4주 출석 도장 (월~일)
+ const stamped=new Set((data.history||[]).map(x=>x.date));
+ const thisMon=weekStart(today());
+ const weeks4=Array.from({length:4},(_,wi)=>addDays(thisMon,-wi*7));
+
  return <div className="space-y-3">
-  {cur&&<div className="grid grid-cols-3 gap-2">{[['w','체중','kg'],['m','골격근','kg'],['f','체지방률','%']].map(([k,t,u])=>{const d=prev?Math.round((cur[k]-prev[k])*10)/10:0;return <div key={k} className="card"><div className="text-xs text-zinc-500">{t}</div><div className="text-xl font-bold text-zinc-900">{cur[k]}<span className="text-xs font-medium text-zinc-500 ml-0.5">{u}</span></div><div className="text-xs text-zinc-500">{d>0?'+':''}{d}</div></div>})}</div>}
-  {drop>0.6&&<p role="alert" className="rounded-xl bg-rose-50 border border-rose-200 text-rose-700 p-3 text-sm font-bold">근손실 위험: 운동 전후 탄수화물 30~40g 즉시 추가 (주당 -{drop.toFixed(1)}kg)</p>}
-  {cur&&<div className="card space-y-3">
-   <div className="flex justify-between items-center">
-    <h3 className="text-sm font-bold text-zinc-900">목표 달성률</h3>
-    <button className="btn !min-h-[30px] text-xs" onClick={onOpenGoals}><Icon n="SlidersHorizontal" s={14}/>목표 수정</button>
+  <div className="card space-y-3">
+   <div className="flex justify-between items-start gap-2">
+    <div>
+     <h2 className="font-bold text-base text-zinc-900">InBody 신체변화 추이</h2>
+     <p className="text-[11px] text-zinc-500">{cur?`최근 측정: ${cur.date} · 총 ${rows.length}회`:'첫 인바디 기록을 추가해 주세요'}</p>
+    </div>
+    <button className={'btn !min-h-[30px] text-xs '+(formOpen?'on':'')} onClick={()=>setFormOpen(!formOpen)}>{formOpen?'닫기':'+ 새 인바디 입력'}</button>
    </div>
-   <Bar label={`골격근 ${goals.muscle}kg 달성률`} v={pct(Math.min(...rows.map(r=>r.m)),cur.m,goals.muscle)} max={100} unit="%"/>
-   <Bar label={`체지방 ${goals.fat}% 달성률`} v={pct(Math.max(...rows.map(r=>r.f)),cur.f,goals.fat)} max={100} unit="%"/>
-   <p className="text-xs text-zinc-500">기록 중 골격근 최저치, 체지방률 최고치에서 출발해 계산.</p></div>}
-  {cur&&<div className="card space-y-3"><Chart rows={rows} k="w" label="체중" color="#d97706" unit="kg"/><Chart rows={rows} k="m" label="골격근량" color="#059669" unit="kg"/><Chart rows={rows} k="f" label="체지방률" color="#e11d48" unit="%"/></div>}
-  {!cur&&<div className="card text-center py-6 space-y-2">
-   <p className="text-sm text-zinc-600">아직 등록된 인바디 기록이 없어요.</p>
-   <p className="text-xs text-zinc-400">아래 칸에 첫 기록을 추가하거나 드라이브에서 백업을 불러오세요.</p>
+
+   {formOpen&&<div className="subcard grid grid-cols-2 gap-2 text-xs">
+    <input type="date" className="col-span-2" value={f.date} onChange={e=>setF({...f,date:e.target.value})}/>
+    <input type="number" step="0.1" placeholder="체중 (kg)" value={f.w} onChange={e=>setF({...f,w:e.target.value})}/>
+    <input type="number" step="0.1" placeholder="골격근량 (kg)" value={f.m} onChange={e=>setF({...f,m:e.target.value})}/>
+    <input type="number" step="0.1" placeholder="체지방률 (%)" value={f.f} onChange={e=>setF({...f,f:e.target.value})}/>
+    <input type="number" placeholder="인바디 점수 (선택)" value={f.score} onChange={e=>setF({...f,score:e.target.value})}/>
+    <button className="btn on col-span-2" onClick={saveInbody}>인바디 기록 저장</button>
+   </div>}
+
+   {cur&&<>
+    <div className="grid grid-cols-2 gap-1.5 bg-zinc-100 p-1 rounded-xl">
+     <button className={'py-1.5 rounded-lg text-xs font-bold transition '+(cmp==='prev'?'bg-white text-orange-600 shadow-sm border border-orange-200':'text-zinc-500')} onClick={()=>setCmp('prev')}>직전 대비</button>
+     <button className={'py-1.5 rounded-lg text-xs font-bold transition '+(cmp==='first'?'bg-white text-orange-600 shadow-sm border border-orange-200':'text-zinc-500')} onClick={()=>setCmp('first')}>처음 대비</button>
+    </div>
+    {base&&base.date!==cur.date&&<p className="text-[11px] text-zinc-500">{base.date} 대비 · 최신 측정({cur.date}) 기준</p>}
+    <div className="grid grid-cols-2 gap-2">
+     <div className="subcard">
+      <div className="text-[11px] text-zinc-500">인바디 점수</div>
+      <div className="text-xl font-bold text-zinc-900">{cur.score?`${cur.score}점`:'-'}</div>
+      <div className="text-[11px] text-emerald-600 font-medium">{dScore!==null&&cur.score?`${dScore>0?'+':''}${dScore}점`:'비교 데이터 없음'}</div>
+     </div>
+     <div className="subcard">
+      <div className="text-[11px] text-zinc-500">골격근량</div>
+      <div className="text-xl font-bold text-emerald-600">{cur.m}kg</div>
+      <div className="text-[11px] font-medium text-emerald-600">{dM!==null?`${dM>0?'+':''}${dM}kg`:'기준 기록'}</div>
+     </div>
+     <div className="subcard">
+      <div className="text-[11px] text-zinc-500">체지방률</div>
+      <div className="text-xl font-bold text-orange-600">{cur.f}%</div>
+      <div className="text-[11px] font-medium text-emerald-600">{dF!==null?`${dF>0?'+':''}${dF}%p`:'기준 기록'}</div>
+     </div>
+     <div className="subcard">
+      <div className="text-[11px] text-zinc-500">체중</div>
+      <div className="text-xl font-bold text-zinc-900">{cur.w}kg</div>
+      <div className="text-[11px] font-medium text-zinc-600">{dW!==null?`${dW>0?'+':''}${dW}kg`:'기준 기록'}</div>
+     </div>
+    </div>
+
+    <div className="subcard space-y-2.5">
+     <div className="grid grid-cols-4 gap-1">
+      {[['mf','근육·지방%'],['w','체중'],['fatKg','체지방량'],['score','점수']].map(([k,t])=>(
+       <button key={k} onClick={()=>setCMode(k)} className={'py-1.5 rounded-lg text-[11px] font-bold border transition '+(cMode===k?'bg-orange-50 border-orange-400 text-orange-700':'bg-white border-zinc-200 text-zinc-600')}>{t}</button>
+      ))}
+     </div>
+     <DualChart rows={rows} mode={cMode}/>
+    </div>
+   </>}
+  </div>
+
+  {/* 회차별 기록표 */}
+  {rows.length>0&&<div className="card space-y-2">
+   <button className="w-full flex justify-between items-center text-sm font-bold text-zinc-900" onClick={()=>setTblOpen(!tblOpen)}>
+    <span>회차별 기록표 ({rows.length}회)</span>
+    <span className="text-xs text-zinc-500">{tblOpen?'접기 ▲':'펼치기 ▼'}</span>
+   </button>
+   {tblOpen&&<div className="overflow-x-auto">
+    <table className="w-full text-xs text-left">
+     <thead className="text-zinc-500 border-b border-zinc-200">
+      <tr><th className="py-1.5">날짜</th><th className="text-right">체중</th><th className="text-right">골격근</th><th className="text-right">체지방률</th><th className="text-right">지방량</th><th/></tr>
+     </thead>
+     <tbody>
+      {[...rows].reverse().map((r,idx,arr)=>{
+       const prev=arr[idx+1];
+       const dW=prev?Math.round((r.w-prev.w)*10)/10:null;
+       const dM=prev?Math.round((r.m-prev.m)*10)/10:null;
+       const dF=prev?Math.round((r.f-prev.f)*10)/10:null;
+       const fatKg=(r.w*r.f/100).toFixed(1);
+       return <tr key={r.date} className={'border-b border-zinc-100 '+(idx===0?'bg-orange-50/50':'')}>
+        <td className="py-2 font-medium text-zinc-800">{r.date.slice(2).replace(/-/g,'.')}{r.score&&<span className="block text-[10px] text-orange-700 font-bold">{r.score}점</span>}</td>
+        <td className="text-right"><b>{r.w}</b>{dW!==null&&<span className="block text-[10px] text-zinc-500">{dW>0?`▲${dW}`:dW<0?`▼${Math.abs(dW)}`:'-'}</span>}</td>
+        <td className="text-right"><b className="text-emerald-700">{r.m}</b>{dM!==null&&<span className={'block text-[10px] '+(dM>=0?'text-emerald-600':'text-rose-500')}>{dM>0?`▲${dM}`:dM<0?`▼${Math.abs(dM)}`:'-'}</span>}</td>
+        <td className="text-right"><b className="text-orange-600">{r.f}</b>{dF!==null&&<span className={'block text-[10px] '+(dF<=0?'text-emerald-600':'text-rose-500')}>{dF>0?`▲${dF}`:dF<0?`▼${Math.abs(dF)}`:'-'}</span>}</td>
+        <td className="text-right text-zinc-700">{fatKg}</td>
+        <td className="text-right pl-1"><button className="text-zinc-300 hover:text-rose-600" onClick={()=>up(d=>{d.inbody=d.inbody.filter(x=>x.date!==r.date)})}>×</button></td>
+       </tr>;
+      })}
+     </tbody>
+    </table>
+   </div>}
   </div>}
-  <div className="card grid grid-cols-2 gap-2">
-   <input type="date" value={f.date} onChange={e=>setF({...f,date:e.target.value})}/>
-   {[['w','체중 kg'],['m','골격근 kg'],['f','체지방률 %']].map(([k,t])=><input key={k} type="number" step="0.1" placeholder={t} value={f[k]} onChange={e=>setF({...f,[k]:e.target.value})}/>)}
-   <button className="btn on col-span-2" onClick={()=>{if(!f.date||!(+f.w>0&&+f.m>0&&+f.f>0))return;up(d=>{d.inbody=d.inbody.filter(r=>r.date!==f.date).concat({date:f.date,w:+f.w,m:+f.m,f:+f.f})});setF({...f,w:'',m:'',f:''})}}>인바디 기록 추가</button></div>
-  {rows.length>0&&<div className="card text-sm space-y-1.5">{[...rows].reverse().map(r=><div key={r.date} className="flex justify-between items-center text-zinc-700 border-b border-zinc-100 last:border-0 pb-1 last:pb-0"><span>{r.date}</span><span>{r.w} / {r.m} / {r.f}%</span>
-   <button className="text-zinc-400 hover:text-rose-600" aria-label="삭제" onClick={()=>up(d=>{d.inbody=d.inbody.filter(x=>x.date!==r.date)})}><Icon n="X" s={14}/></button></div>)}</div>}
- </div>}
+
+  {/* 건강검진 목표 & 4주 출석 */}
+  <div className="card space-y-3">
+   <div className="flex justify-between items-center">
+    <h3 className="font-bold text-sm text-zinc-900">건강검진 목표 & 4주 출석</h3>
+    <div className="flex gap-1">
+     <button className="btn !min-h-[26px] !px-2 text-[11px]" onClick={()=>{setChkDraft(data.checkup||{});setChkOpen(!chkOpen)}}>{chkOpen?'닫기':'검진 입력'}</button>
+     <button className="btn !min-h-[26px] !px-2 text-[11px]" onClick={onOpenGoals}>목표</button>
+    </div>
+   </div>
+   {chkOpen&&<div className="subcard grid grid-cols-2 gap-1.5 text-xs">
+    <input placeholder="공복혈당 (mg/dL)" value={chkDraft.glu||''} onChange={e=>setChkDraft({...chkDraft,glu:e.target.value})}/>
+    <input placeholder="총콜레스테롤" value={chkDraft.chol||''} onChange={e=>setChkDraft({...chkDraft,chol:e.target.value})}/>
+    <input placeholder="LDL 콜레스테롤" value={chkDraft.ldl||''} onChange={e=>setChkDraft({...chkDraft,ldl:e.target.value})}/>
+    <input placeholder="중성지방" value={chkDraft.tg||''} onChange={e=>setChkDraft({...chkDraft,tg:e.target.value})}/>
+    <button className="btn on col-span-2 text-xs" onClick={()=>{up(d=>{d.checkup={...chkDraft}});setChkOpen(false)}}>검진 수치 저장</button>
+   </div>}
+   <div className="space-y-1.5 text-xs">
+    <div className="subcard flex justify-between items-center">
+     <span className="text-zinc-700">골격근 목표 → <b className="text-zinc-900">{goals.muscle}kg 이상</b></span>
+     <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold">{cur?`${(cur.m-goals.muscle>=0?'+':'')}${(cur.m-goals.muscle).toFixed(1)}kg`:`목표 ${goals.muscle}kg`}</span>
+    </div>
+    <div className="subcard flex justify-between items-center">
+     <span className="text-zinc-700">체지방 목표 → <b className="text-zinc-900">{goals.fat}%대</b></span>
+     <span className="px-2 py-0.5 rounded-full bg-orange-50 border border-orange-200 text-orange-700 font-bold">{cur?`목표 ${goals.fat}%`:`${goals.fat}%`}</span>
+    </div>
+    {(data.checkup?.glu||data.checkup?.chol||data.checkup?.ldl||data.checkup?.tg)&&<div className="subcard flex justify-between items-center gap-2">
+     <span className="text-zinc-700">혈당 <b>{data.checkup.glu||'-'}</b> · 총콜 <b>{data.checkup.chol||'-'}</b> · LDL <b>{data.checkup.ldl||'-'}</b> · TG <b>{data.checkup.tg||'-'}</b></span>
+     <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold whitespace-nowrap">관리</span>
+    </div>}
+   </div>
+   <div className="space-y-1.5 pt-1">
+    {weeks4.map((wStart,wi)=>(
+     <div key={wStart} className="grid grid-cols-[54px_repeat(7,1fr)] gap-1 items-center">
+      <span className="text-[11px] font-medium text-zinc-500">{wi===0?'이번 주':`${fmtShortMD(wStart)}주`}</span>
+      {WD_MON.map((w,di)=>{
+       const ds=addDays(wStart,di);
+       const ok=stamped.has(ds);
+       return <span key={ds} className={'h-7 rounded-lg flex items-center justify-center text-[11px] font-bold border '+(ok?'bg-orange-50 border-orange-400 text-orange-600':'bg-zinc-50 border-zinc-200 text-zinc-400')}>{ok?'✓':w}</span>;
+      })}
+     </div>
+    ))}
+   </div>
+  </div>
+ </div>;
+}
 
 function App(){
  const [data,setData]=useState(load),[tab,setTab]=useState(0),[timer,setTimer]=useState(null),[now,setNow]=useState(Date.now());
  const [panel,setPanel]=useState(null),[text,setText]=useState(''),[msg,setMsg]=useState('');
  const [goalDraft,setGoalDraft]=useState(()=>({...DEFAULT_GOALS,...(data.goals||{})}));
- const [clientId,setClientId]=useState(()=>localStorage.getItem(G_CLIENT_KEY)||DEFAULT_CLIENT_ID);
+ const [clientId]=useState(()=>localStorage.getItem(G_CLIENT_KEY)||DEFAULT_CLIENT_ID);
  const [healthUrl,setHealthUrl]=useState(()=>localStorage.getItem(HEALTH_URL_KEY)||DEFAULT_HEALTH_URL);
  const [healthData,setHealthData]=useState(null);
  const [healthBusy,setHealthBusy]=useState(false);
@@ -639,25 +1060,16 @@ function App(){
  const [authBusy,setAuthBusy]=useState(false);
  const [driveBusy,setDriveBusy]=useState(false);
 
- const audio=useRef(null);
- const tokenRef=useRef(null);
- const syncTimer=useRef(null);
- const dataRef=useRef(data);
+ const audio=useRef(null),tokenRef=useRef(null),syncTimer=useRef(null),dataRef=useRef(data);
  dataRef.current=data;
-
  const up=fn=>setData(d=>{const c=structuredClone(d);fn(c);return c});
 
- useEffect(()=>{
-  if(!driveToken)return;
-  try{localStorage.setItem(KEY,JSON.stringify(data))}
-  catch(e){setMsg('저장에 실패했어요. 백업을 다운로드해 두세요.')}
- },[data,driveToken]);
+ useEffect(()=>{if(!driveToken)return;try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){setMsg('저장에 실패했어요. 백업을 다운로드해 두세요.')}},[data,driveToken]);
 
  const fetchHealthSummary=useCallback(async(urlOverride)=>{
   const target=(urlOverride||healthUrl||'').trim();
   if(!target)return;
-  setHealthBusy(true);
-  setHealthErr('');
+  setHealthBusy(true);setHealthErr('');
   try{
    const sep=target.includes('?')?'&':'?';
    const res=await fetch(`${target}${sep}action=summary&days=30`);
@@ -665,35 +1077,16 @@ function App(){
    const json=await res.json();
    if(!json.success)throw new Error(json.error||'응답 실패');
    setHealthData(json);
-  }catch(e){
-   setHealthErr(e.message||'불러오기 실패 (Apps Script 재배포 여부 확인)');
-  }finally{
-   setHealthBusy(false);
-  }
+  }catch(e){setHealthErr(e.message||'불러오기 실패')}
+  finally{setHealthBusy(false)}
  },[healthUrl]);
 
- useEffect(()=>{
-  if(driveToken)fetchHealthSummary();
- },[driveToken,fetchHealthSummary]);
+ useEffect(()=>{if(driveToken)fetchHealthSummary()},[driveToken,fetchHealthSummary]);
 
- const openGoals=()=>{
-  setGoalDraft({...DEFAULT_GOALS,...(data.goals||{})});
-  setPanel(panel==='g'?null:'g');
-  setMsg('');
- };
+ const openGoals=()=>{setGoalDraft({...DEFAULT_GOALS,...(data.goals||{})});setPanel(panel==='g'?null:'g');setMsg('')};
  const saveGoals=()=>{
-  up(d=>{
-   d.goals={
-    kcal:Math.max(500,+goalDraft.kcal||DEFAULT_GOALS.kcal),
-    protein:Math.max(20,+goalDraft.protein||DEFAULT_GOALS.protein),
-    water:Math.max(500,+goalDraft.water||DEFAULT_GOALS.water),
-    muscle:Math.max(10,+goalDraft.muscle||DEFAULT_GOALS.muscle),
-    fat:Math.max(3,Math.min(50,+goalDraft.fat||DEFAULT_GOALS.fat)),
-    redLimit:Math.max(0,+goalDraft.redLimit)
-   };
-  });
-  setPanel(null);
-  setMsg('목표 수치를 저장했어요.');
+  up(d=>{d.goals={kcal:Math.max(500,+goalDraft.kcal||1800),protein:Math.max(20,+goalDraft.protein||130),water:Math.max(500,+goalDraft.water||2000),muscle:Math.max(10,+goalDraft.muscle||30),fat:Math.max(3,Math.min(50,+goalDraft.fat||15)),redLimit:Math.max(0,+goalDraft.redLimit)}});
+  setPanel(null);setMsg('목표 수치를 저장했어요.');
  };
 
  const beep=()=>{const a=audio.current;if(!a)return;[0,.3,.6].forEach(t=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.3;o.connect(g);g.connect(a.destination);o.start(a.currentTime+t);o.stop(a.currentTime+t+.18)});navigator.vibrate?.([200,100,200])};
@@ -701,302 +1094,163 @@ function App(){
  const startTimer=(sec,name)=>{try{audio.current=audio.current||new (window.AudioContext||window.webkitAudioContext)();audio.current.resume()}catch(e){}setNow(Date.now());setTimer({end:Date.now()+sec*1000,name})};
  const left=timer?Math.max(0,Math.ceil((timer.end-now)/1000)):0;
 
- const restore=s=>{
-  try{
-   const d=JSON.parse(s);
-   if(!valid(d))throw 0;
-   setData(normalize(d));
-   setPanel(null);
-   setMsg('복원했어요.');
-  }catch(e){setMsg('FIT30 PRO 백업 형식이 아니에요. 전체 JSON을 다시 붙여넣으세요.')}
- };
-
- const downloadJson=()=>{
-  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement('a');
-  a.href=url;
-  a.download=`fit30pro_backup_${today()}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
-  setMsg('JSON 백업 파일을 다운로드했어요.');
- };
-
- const copyJson=()=>{
-  const el=document.createElement('textarea');
-  el.value=text;
-  document.body.appendChild(el);
-  el.select();
-  try{
-   document.execCommand('copy');
-   setMsg('복사했어요.');
-  }catch(e){
-   setMsg('위 칸을 길게 눌러 복사하세요.');
-  }
-  document.body.removeChild(el);
- };
+ const restore=s=>{try{const d=JSON.parse(s);if(!valid(d))throw 0;setData(normalize(d));setPanel(null);setMsg('복원했어요.')}catch(e){setMsg('FIT30 PRO 백업 형식이 아니에요.')}};
+ const downloadJson=()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`fit30pro_backup_${today()}.json`;a.click();URL.revokeObjectURL(url);setMsg('JSON 다운로드 완료')};
+ const copyJson=()=>{const el=document.createElement('textarea');el.value=text;document.body.appendChild(el);el.select();try{document.execCommand('copy');setMsg('복사했어요.')}catch(e){setMsg('길게 눌러 복사하세요.')}document.body.removeChild(el)};
 
  const findDriveFile=async(token)=>{
   const cached=localStorage.getItem(G_FILE_KEY);
-  if(cached){
-   const chk=await fetch(`https://www.googleapis.com/drive/v3/files/${cached}?fields=id,trashed`,{headers:{Authorization:`Bearer ${token}`}});
-   if(chk.ok){const meta=await chk.json();if(!meta.trashed)return meta.id;}
-  }
+  if(cached){const chk=await fetch(`https://www.googleapis.com/drive/v3/files/${cached}?fields=id,trashed`,{headers:{Authorization:`Bearer ${token}`}});if(chk.ok){const meta=await chk.json();if(!meta.trashed)return meta.id}}
   const q=encodeURIComponent(`name='${DRIVE_FILE_NAME}' and trashed=false`);
   const res=await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)&spaces=drive`,{headers:{Authorization:`Bearer ${token}`}});
-  if(!res.ok)throw new Error('드라이브 파일 검색 실패');
-  const json=await res.json();
-  const id=json.files?.[0]?.id||null;
-  if(id)localStorage.setItem(G_FILE_KEY,id);
-  return id;
+  if(!res.ok)throw new Error('드라이브 검색 실패');
+  const json=await res.json();const id=json.files?.[0]?.id||null;if(id)localStorage.setItem(G_FILE_KEY,id);return id;
  };
 
  const saveToDrive=useCallback(async(silent=false,overrideToken=null)=>{
-  const token=overrideToken||tokenRef.current;
-  if(!token){if(!silent)setMsg('먼저 구글 드라이브를 연결해 주세요.');return}
+  const token=overrideToken||tokenRef.current;if(!token){if(!silent)setMsg('먼저 구글 드라이브를 연결해 주세요.');return}
   setDriveBusy(true);
   try{
-   const body=JSON.stringify(dataRef.current);
-   const fileId=await findDriveFile(token);
+   const body=JSON.stringify(dataRef.current),fileId=await findDriveFile(token);
    let res;
-   if(fileId){
-    res=await fetch(`https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`,{
-     method:'PATCH',
-     headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},
-     body
-    });
-   }else{
-    const boundary='fit30pro_boundary';
-    const meta=JSON.stringify({name:DRIVE_FILE_NAME,mimeType:'application/json'});
-    const multipart=`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${boundary}--`;
-    res=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{
-     method:'POST',
-     headers:{Authorization:`Bearer ${token}`,'Content-Type':`multipart/related; boundary=${boundary}`},
-     body:multipart
-    });
-   }
-   if(res.status===401){setDriveToken(null);tokenRef.current=null;setAuthError('로그인 세션이 만료됐어요. 다시 로그인해 주세요.');throw new Error('구글 로그인 세션이 만료됐어요.')}
-   if(!res.ok)throw new Error('드라이브 저장 실패');
-   const out=await res.json();
-   if(out.id)localStorage.setItem(G_FILE_KEY,out.id);
+   if(fileId){res=await fetch(`https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`,{method:'PATCH',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body})}
+   else{const b='fit30pro_b';const multi=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:DRIVE_FILE_NAME,mimeType:'application/json'})}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`;res=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':`multipart/related; boundary=${b}`},body:multi})}
+   if(res.status===401){setDriveToken(null);tokenRef.current=null;setAuthError('로그인 만료. 다시 로그인해 주세요.');throw new Error('만료됨')}
+   if(!res.ok)throw new Error('저장 실패');
+   const out=await res.json();if(out.id)localStorage.setItem(G_FILE_KEY,out.id);
    const stamp=new Date().toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
-   setLastSync(stamp);
-   localStorage.setItem(G_LAST_KEY,stamp);
-   if(!silent)setMsg(`구글 드라이브에 백업했어요 (${stamp}).`);
-  }catch(err){
-   if(!silent)setMsg(err.message||'구글 드라이브 백업 중 오류가 발생했어요.');
-  }finally{setDriveBusy(false)}
+   setLastSync(stamp);localStorage.setItem(G_LAST_KEY,stamp);if(!silent)setMsg(`드라이브 백업 완료 (${stamp})`);
+  }catch(err){if(!silent)setMsg(err.message||'백업 오류')}finally{setDriveBusy(false)}
  },[]);
 
  const loadFromDrive=async(overrideToken=null,silent=false)=>{
-  const token=overrideToken||tokenRef.current;
-  if(!token){if(!silent)setMsg('먼저 구글 드라이브를 연결해 주세요.');return false}
+  const token=overrideToken||tokenRef.current;if(!token)return false;
   setDriveBusy(true);
   try{
-   const fileId=await findDriveFile(token);
-   if(!fileId){if(!silent)setMsg('드라이브에 저장된 백업 파일이 없어요.');return false}
+   const fileId=await findDriveFile(token);if(!fileId){if(!silent)setMsg('저장된 백업 파일이 없어요.');return false}
    const res=await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`,{headers:{Authorization:`Bearer ${token}`}});
-   if(res.status===401){setDriveToken(null);tokenRef.current=null;setAuthError('로그인 세션이 만료됐어요. 다시 로그인해 주세요.');throw new Error('구글 로그인 세션이 만료됐어요.')}
-   if(!res.ok)throw new Error('드라이브 파일 읽기 실패');
-   const content=await res.text();
-   restore(content);
+   if(!res.ok)throw new Error('파일 읽기 실패');
+   restore(await res.text());
    const stamp=new Date().toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
-   setLastSync(stamp);
-   localStorage.setItem(G_LAST_KEY,stamp);
-   if(!silent)setMsg(`구글 드라이브에서 데이터를 불러왔어요 (${stamp}).`);
+   setLastSync(stamp);localStorage.setItem(G_LAST_KEY,stamp);
    return true;
-  }catch(err){
-   if(!silent)setMsg(err.message||'드라이브 불러오기 중 오류가 발생했어요.');
-   return false;
-  }finally{setDriveBusy(false)}
+  }catch(err){if(!silent)setMsg(err.message||'불러오기 오류');return false}finally{setDriveBusy(false)}
  };
 
  const connectDrive=()=>{
-  const cid=clientId.trim();
   setAuthError('');
-  if(!cid){setAuthError('Google OAuth 클라이언트 ID가 비어 있어요.');return}
-  if(location.protocol==='file:'){setAuthError('로컬 파일(file://)에서는 구글 로그인이 차단돼요. GitHub Pages HTTPS 주소에서 열어주세요.');return}
-  if(!window.google?.accounts?.oauth2){setAuthError('구글 로그인 스크립트를 불러오는 중이에요. 잠시 후 다시 눌러주세요.');return}
-  localStorage.setItem(G_CLIENT_KEY,cid);
+  if(!window.google?.accounts?.oauth2){setAuthError('구글 로그인 스크립트 로딩 중입니다. 잠시 후 다시 눌러주세요.');return}
   setAuthBusy(true);
   const client=window.google.accounts.oauth2.initTokenClient({
-   client_id:cid,
-   scope:DRIVE_SCOPE,
+   client_id:clientId.trim(),scope:DRIVE_SCOPE,
    callback:async(resp)=>{
-    if(resp.error){setAuthBusy(false);setAuthError('구글 로그인 취소 또는 실패: '+resp.error);return}
+    if(resp.error){setAuthBusy(false);setAuthError('로그인 실패: '+resp.error);return}
     try{
-     const uRes=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:`Bearer ${resp.access_token}`}});
-     if(!uRes.ok)throw new Error('계정 정보를 확인하지 못했어요.');
-     const info=await uRes.json();
+     const info=await (await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:`Bearer ${resp.access_token}`}})).json();
      const email=(info.email||'').toLowerCase();
-     if(email!==ALLOWED_EMAIL.toLowerCase()){
-      window.google.accounts.oauth2.revoke(resp.access_token,()=>{});
-      setAuthError('허용되지 않은 계정입니다. 본인 계정으로만 접속할 수 있어요.');
-      setAuthBusy(false);
-      return;
-     }
-     tokenRef.current=resp.access_token;
-     setUserEmail(email);
-     setDriveToken(resp.access_token);
-     setMsg('본인 확인 완료! 드라이브 데이터를 불러오는 중...');
-     const loaded=await loadFromDrive(resp.access_token,true);
-     if(loaded){setMsg('구글 드라이브에서 최신 기록을 불러왔어요.')}
-     else{setMsg('로그인 완료! (드라이브에 백업 파일이 없어 현재 기기 데이터를 사용합니다.)')}
-    }catch(e){
-     window.google.accounts.oauth2.revoke(resp.access_token,()=>{});
-     setAuthError(e.message||'로그인 확인 중 오류가 발생했어요.');
-    }finally{setAuthBusy(false)}
+     if(email!==ALLOWED_EMAIL.toLowerCase()){window.google.accounts.oauth2.revoke(resp.access_token,()=>{});setAuthError('허용되지 않은 계정입니다.');setAuthBusy(false);return}
+     tokenRef.current=resp.access_token;setUserEmail(email);setDriveToken(resp.access_token);
+     await loadFromDrive(resp.access_token,true);
+    }catch(e){setAuthError(e.message||'인증 오류')}finally{setAuthBusy(false)}
    }
   });
   client.requestAccessToken();
  };
 
- const disconnectDrive=()=>{
-  if(tokenRef.current&&window.google?.accounts?.oauth2){
-   window.google.accounts.oauth2.revoke(tokenRef.current,()=>{});
-  }
-  tokenRef.current=null;
-  setDriveToken(null);
-  setUserEmail('');
-  setPanel(null);
-  setMsg('');
- };
-
- useEffect(()=>{
-  if(!autoSync||!driveToken)return;
-  clearTimeout(syncTimer.current);
-  syncTimer.current=setTimeout(()=>{saveToDrive(true)},2500);
-  return()=>clearTimeout(syncTimer.current);
- },[data,autoSync,driveToken,saveToDrive]);
-
- const toggleAuto=()=>{
-  const next=!autoSync;
-  setAutoSync(next);
-  localStorage.setItem(G_AUTO_KEY,next?'1':'0');
-  setMsg(next?'데이터 변경 시 드라이브 자동 백업이 켜졌어요.':'드라이브 자동 백업이 꺼졌어요.');
- };
+ const disconnectDrive=()=>{if(tokenRef.current&&window.google?.accounts?.oauth2)window.google.accounts.oauth2.revoke(tokenRef.current,()=>{});tokenRef.current=null;setDriveToken(null);setUserEmail('');setPanel(null)};
+ useEffect(()=>{if(!autoSync||!driveToken)return;clearTimeout(syncTimer.current);syncTimer.current=setTimeout(()=>saveToDrive(true),2500);return()=>clearTimeout(syncTimer.current)},[data,autoSync,driveToken,saveToDrive]);
 
  if(!driveToken){
-  return <div className="min-h-screen flex items-center justify-center px-4 bg-zinc-100">
-   <div className="card w-full max-w-sm p-6 space-y-5 text-center shadow-sm">
-    <div className="space-y-1.5">
-     <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mx-auto mb-2">
-      <Icon n="Lock" s={24}/>
-     </div>
-     <h1 className="text-2xl font-bold text-zinc-900">FIT30 <span className="text-emerald-600">PRO</span></h1>
-     <p className="text-xs text-zinc-500">개인 전용 트래커 · 본인 계정 인증 필요</p>
+  return <div className="min-h-screen flex items-center justify-center px-4 bg-[#f4f5f7]">
+   <div className="card w-full max-w-sm p-6 space-y-5 text-center">
+    <div className="w-14 h-14 rounded-2xl bg-orange-50 border border-orange-200 text-orange-500 flex items-center justify-center mx-auto"><Icon n="Award" s={28}/></div>
+    <div className="space-y-1">
+     <h1 className="text-2xl font-bold text-zinc-900">FIT30 <span className="text-orange-500">STAMP</span></h1>
+     <p className="text-xs text-zinc-500">개인 전용 운동 스탬프 · 본인 계정 인증 필요</p>
     </div>
-    <button className="btn on w-full py-3 text-sm" disabled={authBusy} onClick={connectDrive}>
-     <Icon n="LogIn" s={16}/>{authBusy?'계정 확인 중...':'Google로 로그인'}
-    </button>
-    {authError&&<p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 text-left leading-relaxed">{authError}</p>}
-    <p className="text-[11px] text-zinc-400 leading-relaxed">
-     코드에는 개인 기록이 저장되어 있지 않으며, 본인 Google 계정 인증 후 드라이브(<code>{DRIVE_FILE_NAME}</code>)에서 데이터를 불러옵니다.
-    </p>
+    <button className="btn on w-full py-3 text-sm" disabled={authBusy} onClick={connectDrive}><Icon n="LogIn" s={16}/>{authBusy?'확인 중...':'Google로 로그인'}</button>
+    {authError&&<p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 text-left">{authError}</p>}
    </div>
   </div>;
  }
 
  const goals=data.goals||DEFAULT_GOALS;
-
  return <div className="max-w-md mx-auto px-3 pb-24">
-  <header className="sticky z-20 bg-white border-b border-zinc-200 py-2.5 mb-3 -mx-3 px-3" style={{top:'env(safe-area-inset-top,0px)'}}>
+  <header className="sticky z-20 bg-white/95 backdrop-blur border-b border-zinc-200 py-2.5 mb-3 -mx-3 px-3" style={{top:'env(safe-area-inset-top,0px)'}}>
    <div className="flex justify-between items-center">
-    <h1 className="text-lg font-bold leading-tight text-zinc-900">
-     FIT30 <span className="text-emerald-600">PRO</span>
-     <span className="block text-xs font-normal text-zinc-500">골격근 {goals.muscle}kg, 체지방 {goals.fat}%</span>
+    <h1 className="text-base font-bold leading-tight text-zinc-900 flex items-center gap-2">
+     <span className="w-7 h-7 rounded-lg bg-orange-50 border border-orange-200 text-orange-500 flex items-center justify-center"><Icon n="Award" s={16}/></span>
+     <span>FIT30 <span className="text-orange-500">STAMP</span><span className="block text-[10px] font-normal text-zinc-500">골격근 {goals.muscle}kg · 체지방 {goals.fat}%</span></span>
     </h1>
     <div className="flex gap-1 items-center">
-     <span className="w-2 h-2 rounded-full bg-emerald-500 mr-0.5" title="구글 드라이브 연결됨"/>
-     <button className={'btn text-xs !px-2 '+(panel==='g'?'on':'')} aria-label="목표 설정" onClick={openGoals}><Icon n="SlidersHorizontal" s={14}/>목표</button>
-     <button className={'btn text-xs !px-2 '+(panel==='b'?'on':'')} onClick={()=>{setPanel(panel==='b'?null:'b');setText(JSON.stringify(data));setMsg('')}}><Icon n="Download" s={14}/>백업</button>
-     <button className={'btn text-xs !px-2 '+(panel==='r'?'on':'')} onClick={()=>{setPanel(panel==='r'?null:'r');setText('');setMsg('')}}><Icon n="Upload" s={14}/>복원</button>
+     <button className={'btn text-xs !px-2 !min-h-[30px] '+(panel==='g'?'on':'')} onClick={openGoals}><Icon n="SlidersHorizontal" s={13}/></button>
+     <button className={'btn text-xs !px-2 !min-h-[30px] '+(panel==='b'?'on':'')} onClick={()=>{setPanel(panel==='b'?null:'b');setText(JSON.stringify(data));setMsg('')}}><Icon n="Cloud" s={13}/>연동</button>
     </div>
    </div>
    {timer&&<div className="on rounded-xl p-2 mt-2 flex items-center justify-between">
-    <span className="text-sm truncate">{timer.name} 휴식</span>
-    <span className="text-2xl font-bold mx-2">{Math.floor(left/60)}:{String(left%60).padStart(2,'0')}</span>
+    <span className="text-xs truncate">{timer.name} 휴식</span>
+    <span className="text-xl font-bold mx-2">{Math.floor(left/60)}:{String(left%60).padStart(2,'0')}</span>
     <div className="flex gap-1">
-     <button className="btn !bg-white/20 !border-white/30 !text-white text-xs !min-h-[30px]" onClick={()=>setTimer({...timer,end:timer.end+15000})}>+15초</button>
-     <button className="btn !bg-white/20 !border-white/30 !text-white text-xs !min-h-[30px]" onClick={()=>setTimer(null)}>건너뛰기</button>
+     <button className="btn !bg-white/20 !border-white/30 !text-white text-[11px] !min-h-[26px]" onClick={()=>setTimer({...timer,end:timer.end+15000})}>+15초</button>
+     <button className="btn !bg-white/20 !border-white/30 !text-white text-[11px] !min-h-[26px]" onClick={()=>setTimer(null)}>닫기</button>
     </div>
    </div>}
-   {msg&&<p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 mt-2">{msg}</p>}
+   {msg&&<p className="text-xs text-orange-800 bg-orange-50 border border-orange-200 rounded-lg px-2.5 py-1.5 mt-2">{msg}</p>}
   </header>
 
-  {panel==='g'&&<div className="card space-y-3 mb-3 border-emerald-200">
-   <div className="flex justify-between items-center">
-    <h3 className="text-sm font-bold text-zinc-900">목표 수치 설정</h3>
-    <button className="btn !min-h-[28px] !px-2 text-xs" onClick={()=>setPanel(null)}>닫기</button>
+  {panel==='g'&&<div className="card space-y-3 mb-3 border-orange-200">
+   <div className="flex justify-between items-center"><h3 className="text-sm font-bold">목표 수치 설정</h3><button className="btn !min-h-[28px] !px-2 text-xs" onClick={()=>setPanel(null)}>닫기</button></div>
+   <div className="grid grid-cols-2 gap-2 text-xs">
+    <label>일일 열량(kcal)<input type="number" className="w-full mt-0.5" value={goalDraft.kcal} onChange={e=>setGoalDraft({...goalDraft,kcal:e.target.value})}/></label>
+    <label>일일 단백질(g)<input type="number" className="w-full mt-0.5" value={goalDraft.protein} onChange={e=>setGoalDraft({...goalDraft,protein:e.target.value})}/></label>
+    <label>일일 수분(ml)<input type="number" className="w-full mt-0.5" value={goalDraft.water} onChange={e=>setGoalDraft({...goalDraft,water:e.target.value})}/></label>
+    <label>주간 붉은육류<input type="number" className="w-full mt-0.5" value={goalDraft.redLimit} onChange={e=>setGoalDraft({...goalDraft,redLimit:e.target.value})}/></label>
+    <label>목표 골격근(kg)<input type="number" step="0.1" className="w-full mt-0.5" value={goalDraft.muscle} onChange={e=>setGoalDraft({...goalDraft,muscle:e.target.value})}/></label>
+    <label>목표 체지방(%)<input type="number" step="0.1" className="w-full mt-0.5" value={goalDraft.fat} onChange={e=>setGoalDraft({...goalDraft,fat:e.target.value})}/></label>
    </div>
-   <div className="grid grid-cols-2 gap-2 text-xs text-zinc-700">
-    <label className="space-y-1"><span>일일 열량 목표 (kcal)</span><input type="number" className="w-full" value={goalDraft.kcal} onChange={e=>setGoalDraft({...goalDraft,kcal:e.target.value})}/></label>
-    <label className="space-y-1"><span>일일 단백질 목표 (g)</span><input type="number" className="w-full" value={goalDraft.protein} onChange={e=>setGoalDraft({...goalDraft,protein:e.target.value})}/></label>
-    <label className="space-y-1"><span>일일 수분 목표 (ml)</span><input type="number" className="w-full" value={goalDraft.water} onChange={e=>setGoalDraft({...goalDraft,water:e.target.value})}/></label>
-    <label className="space-y-1"><span>주간 붉은 육류 한도 (회)</span><input type="number" className="w-full" value={goalDraft.redLimit} onChange={e=>setGoalDraft({...goalDraft,redLimit:e.target.value})}/></label>
-    <label className="space-y-1"><span>목표 골격근량 (kg)</span><input type="number" step="0.1" className="w-full" value={goalDraft.muscle} onChange={e=>setGoalDraft({...goalDraft,muscle:e.target.value})}/></label>
-    <label className="space-y-1"><span>목표 체지방률 (%)</span><input type="number" step="0.1" className="w-full" value={goalDraft.fat} onChange={e=>setGoalDraft({...goalDraft,fat:e.target.value})}/></label>
-   </div>
-   <div className="flex gap-1">
-    <button className="btn on flex-1 text-xs" onClick={saveGoals}>목표 저장</button>
-    <button className="btn text-xs" onClick={()=>setGoalDraft({...DEFAULT_GOALS})}>기본값</button>
-   </div>
+   <button className="btn on w-full text-xs" onClick={saveGoals}>목표 저장</button>
   </div>}
 
-  {(panel==='b'||panel==='r')&&<div className="card space-y-3 mb-3">
-   <div className="space-y-2 border-b border-zinc-200 pb-3">
-    <div className="flex justify-between items-center">
-     <div>
-      <h3 className="text-sm font-bold text-zinc-900">구글 드라이브 자동 연동</h3>
-      <p className="text-[11px] text-zinc-500">{userEmail}</p>
-     </div>
-     <button className="btn text-xs !min-h-[30px]" onClick={disconnectDrive}>로그아웃</button>
-    </div>
-    <div className="grid grid-cols-2 gap-1">
-     <button className="btn on text-xs" disabled={driveBusy} onClick={()=>saveToDrive(false)}>드라이브에 백업</button>
-     <button className="btn text-xs" disabled={driveBusy} onClick={()=>loadFromDrive(null,false)}>드라이브에서 불러오기</button>
-    </div>
-    <label className="flex items-center justify-between text-xs text-zinc-700 bg-zinc-50 border border-zinc-200 rounded-lg px-2.5 py-1.5">
-     <span>데이터 변경 시 자동 백업</span>
-     <input type="checkbox" checked={autoSync} onChange={toggleAuto}/>
-    </label>
-    {lastSync&&<p className="text-[11px] text-zinc-500">마지막 동기화: {lastSync} ({DRIVE_FILE_NAME})</p>}
+  {panel==='b'&&<div className="card space-y-3 mb-3">
+   <div className="flex justify-between items-center border-b border-zinc-100 pb-2">
+    <div><h3 className="text-sm font-bold">구글 드라이브 연동</h3><p className="text-[11px] text-zinc-500">{userEmail}</p></div>
+    <button className="btn text-xs !min-h-[28px]" onClick={disconnectDrive}>로그아웃</button>
    </div>
-
-   <div className="space-y-2 border-b border-zinc-200 pb-3">
-    <h3 className="text-sm font-bold text-zinc-900">삼성헬스 Apps Script URL</h3>
-    <input className="w-full text-[11px]" value={healthUrl} onChange={e=>setHealthUrl(e.target.value)} placeholder="https://script.google.com/macros/s/.../exec"/>
-    <div className="flex gap-1">
-     <button className="btn flex-1 text-xs" disabled={healthBusy} onClick={()=>{
-      localStorage.setItem(HEALTH_URL_KEY,healthUrl.trim());
-      fetchHealthSummary(healthUrl.trim());
-      setMsg('삼성헬스 URL을 저장하고 다시 불러왔어요.');
-     }}>URL 저장 및 동기화</button>
-    </div>
+   <div className="grid grid-cols-2 gap-1.5">
+    <button className="btn on text-xs" disabled={driveBusy} onClick={()=>saveToDrive(false)}>드라이브 백업</button>
+    <button className="btn text-xs" disabled={driveBusy} onClick={()=>loadFromDrive(null,false)}>불러오기</button>
    </div>
-
-   <div className="space-y-2">
-    <h3 className="text-sm font-bold text-zinc-900">{panel==='b'?'수동 JSON 백업':'수동 JSON 복원'}</h3>
-    <textarea className="w-full h-24 text-xs" aria-label="백업 JSON" placeholder="백업 JSON 붙여넣기" readOnly={panel==='b'} value={text} onFocus={e=>panel==='b'&&e.target.select()} onChange={e=>setText(e.target.value)}/>
-    {panel==='r'&&<input type="file" accept=".json,.txt,application/json" className="w-full text-xs" onChange={e=>e.target.files[0]?.text().then(setText)}/>}
+   <label className="flex items-center justify-between text-xs subcard">
+    <span>변경 시 자동 백업</span>
+    <input type="checkbox" checked={autoSync} onChange={()=>{const n=!autoSync;setAutoSync(n);localStorage.setItem(G_AUTO_KEY,n?'1':'0')}}/>
+   </label>
+   {lastSync&&<p className="text-[11px] text-zinc-500">마지막 동기화: {lastSync}</p>}
+   <div className="space-y-1.5 border-t border-zinc-100 pt-2">
+    <h3 className="text-xs font-bold">삼성헬스 Apps Script URL</h3>
+    <input className="w-full text-[11px]" value={healthUrl} onChange={e=>setHealthUrl(e.target.value)}/>
+    <button className="btn w-full text-xs" disabled={healthBusy} onClick={()=>{localStorage.setItem(HEALTH_URL_KEY,healthUrl.trim());fetchHealthSummary(healthUrl.trim());setMsg('삼성헬스 URL 저장 및 동기화 완료')}}>URL 저장 및 동기화</button>
+   </div>
+   <div className="space-y-1.5 border-t border-zinc-100 pt-2">
+    <textarea className="w-full h-20 text-xs" value={text} onChange={e=>setText(e.target.value)}/>
     <div className="flex gap-1">
-     {panel==='b'?(
-      <>
-       <button className="btn on flex-1 text-xs" onClick={downloadJson}>.json 파일 다운로드</button>
-       <button className="btn text-xs" onClick={copyJson}>복사</button>
-      </>
-     ):(
-      <button className="btn on flex-1 text-xs" onClick={()=>restore(text)}>이 데이터로 덮어쓰기</button>
-     )}
-     <button className="btn text-xs" onClick={()=>setPanel(null)}>닫기</button>
+     <button className="btn flex-1 text-xs" onClick={downloadJson}>.json 저장</button>
+     <button className="btn flex-1 text-xs" onClick={copyJson}>복사</button>
+     <button className="btn on flex-1 text-xs" onClick={()=>restore(text)}>복원</button>
     </div>
    </div>
   </div>}
 
-  {tab===0?<Workout data={data} up={up} startTimer={startTimer} onAfterRecord={()=>{if(autoSync&&driveToken)saveToDrive(true)}} healthData={healthData} healthBusy={healthBusy} healthErr={healthErr} onRefreshHealth={()=>fetchHealthSummary()}/>:tab===1?<Diet data={data} up={up} onOpenGoals={openGoals}/>:<Body data={data} up={up} onOpenGoals={openGoals}/>}
+  {tab===0?<StampHome data={data} up={up} healthData={healthData} healthBusy={healthBusy} healthErr={healthErr} onRefreshHealth={()=>fetchHealthSummary()}/>
+   :tab===1?<Workout data={data} up={up} startTimer={startTimer} onAfterRecord={()=>{if(autoSync&&driveToken)saveToDrive(true)}} healthData={healthData}/>
+   :tab===2?<Diet data={data} up={up} onOpenGoals={openGoals}/>
+   :<Body data={data} up={up} onOpenGoals={openGoals}/>}
 
-  <nav className="fixed bottom-0 inset-x-0 bg-white border-t border-zinc-200 grid grid-cols-3 z-20" style={{paddingBottom:'env(safe-area-inset-bottom,0px)'}}>
-   {[['Dumbbell','운동'],['Utensils','식단·투약'],['Activity','인바디']].map(([n,t],i)=><button key={t} onClick={()=>{setTab(i);scrollTo(0,0)}} className={'py-2 flex flex-col items-center text-xs '+(tab===i?'text-emerald-600 font-bold':'text-zinc-500')}><Icon n={n} s={22}/>{t}</button>)}
+  <nav className="fixed bottom-0 inset-x-0 bg-white border-t border-zinc-200 grid grid-cols-4 z-20" style={{paddingBottom:'env(safe-area-inset-bottom,0px)'}}>
+   {[['Award','스탬프'],['Dumbbell','루틴'],['Utensils','식단'],['Activity','인바디']].map(([n,t],i)=>(
+    <button key={t} onClick={()=>{setTab(i);scrollTo(0,0)}} className={'py-2 flex flex-col items-center text-[11px] '+(tab===i?'text-orange-500 font-bold':'text-zinc-500')}>
+     <Icon n={n} s={20}/>{t}
+    </button>
+   ))}
   </nav>
  </div>;
 }
