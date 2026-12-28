@@ -88,23 +88,18 @@ const QUICK_EXERCISES=[
  {name:'스미스 힙 쓰러스트',cat:'하체',type:'weight',w:20,r:12,s:3,kcalPerSet:14},
  {name:'레그프레스',cat:'하체',type:'weight',w:60,r:10,s:3,kcalPerSet:16},
  {name:'레그 익스텐션',cat:'하체',type:'weight',w:25,r:12,s:3,kcalPerSet:11},
- {name:'힙 어덕션',cat:'하체',type:'weight',w:30,r:15,s:3,kcalPerSet:9},
- {name:'힙 어브덕션',cat:'하체',type:'weight',w:30,r:15,s:3,kcalPerSet:9},
+ {name:'티바로우',cat:'상체',type:'weight',w:20,r:10,s:4,kcalPerSet:10},
+ {name:'케이블 오버헤드 트라이셉스 익스텐션',cat:'상체',type:'weight',w:15,r:12,s:3,kcalPerSet:8},
+ {name:'힙 어덕션',cat:'하체',type:'weight',w:35,r:15,s:3,kcalPerSet:8},
+ {name:'힙 어브덕션',cat:'하체',type:'weight',w:35,r:15,s:3,kcalPerSet:8},
  {name:'천국의 계단',cat:'유산소',type:'cardio',min:10,kcalPerMin:10},
  {name:'러닝머신 러닝',cat:'유산소',type:'cardio',min:20,kcalPerMin:9},
- {name:'파워워킹',cat:'유산소',type:'cardio',min:25,kcalPerMin:5.5}
+ {name:'파워워킹',cat:'유산소',type:'cardio',min:25,kcalPerMin:5.5},
+ {name:'인클라인 워킹',cat:'유산소',type:'incline_cardio',min:20,inc:8,speed:4.5,kcalPerMin:7}
 ];
 
 const seed=()=>({
- days:[
-  {title:'상체 밀기 A',cardio:'천국의 계단 10분',cardioDone:false,ex:[
-   ex('스미스 인클라인 프레스',20,8,4,8,10,120),ex('플랫 스미스 벤치',30,8,3,8,10,90),ex('스미스 오버헤드 숄더 프레스',20,8,3,8,10,90),ex('사레레 머신',7.5,15,4,15,15,60),ex('케이블 트라이셉스 푸시다운',15,12,3,12,15,60)]},
-  {title:'하체 + 당기기 B',cardio:'',cardioDone:false,ex:[
-   ex('레그 프레스 (또는 스미스 스쿼트)',60,10,3,10,12,120),ex('힙 쓰러스트 머신',15,12,3,12,15,90),ex('와이드 랫풀다운',35,8,4,8,12,90),ex('시티드 케이블 로우',30,8,3,8,10,90),ex('리어델트 플라이',15,15,3,15,20,60),ex('EZ바 컬',10,10,3,10,12,60)]},
-  {title:"상체 밀기 A'",cardio:'유산소 20분',cardioDone:false,ex:[
-   ex('인클라인 덤벨 프레스 (한쪽)',10,8,4,8,12,90),ex('펙덱 플라이',25,12,3,12,15,60),ex('사레레 머신',7.5,15,5,15,20,60),ex('어시스트 딥스 (보조)',30,8,3,8,12,90),ex('덤벨 오버헤드 익스텐션',6,12,3,12,15,60)]},
-  {title:"상체 당기기 B'",cardio:'유산소 20분',cardioDone:false,ex:[
-   ex('어시스트 풀업 (보조)',30,8,4,8,10,90),ex('원암 덤벨 로우 (한쪽)',12,10,4,10,12,90),ex('케이블 페이스 풀',15,15,3,15,20,60),ex('덤벨 해머 컬 (한쪽)',8,10,3,10,12,60),ex('인클라인 덤벨 컬 (한쪽)',6,10,3,10,12,60)]}],
+ days:['등 중심 2분할 A (등+어깨)','등 중심 2분할 B (하체+최소 밀기)','등 중심 2분할 A (등+어깨)','등 중심 2분할 B (하체+최소 밀기)'].map((t,i)=>({...makeRoutineFromPreset(ROUTINE_PRESETS.find(p=>p.title===t)),wd:[1,2,4,5][i]})),
  foods:[],water:{},checks:{},redAdj:{},shots:[],inbody:[],history:[],
  goals:{...DEFAULT_GOALS},
  quickFoods:DEFAULT_QUICK.map(x=>({...x})),
@@ -159,16 +154,16 @@ const OPTIONS=[
  ['스미스 오버헤드 숄더 프레스','숄더 프레스 머신','덤벨 숄더 프레스 (한쪽)'],
  ['사레레 머신','덤벨 레터럴 레이즈 (한쪽)','케이블 레터럴 레이즈 (한쪽)'],
  ['케이블 트라이셉스 푸시다운','로프 푸시다운','트라이셉스 익스텐션 머신'],
- ['레그 프레스 (또는 스미스 스쿼트)','핵 스쿼트 머신','브이 스쿼트 머신','레그 익스텐션 머신','레그 컬 머신'],
- ['힙 쓰러스트 머신','스미스 힙 쓰러스트','케이블 힙 익스텐션','힙 어덕션 (이너타이 / 다리 모으기)','힙 어브덕션 (아웃타이 / 다리 벌리기)','루마니안 데드리프트 (허리 주의)'],
- ['와이드 랫풀다운','뉴트럴 그립 랫풀다운','해머 하이로우 머신'],
- ['시티드 케이블 로우','체스트 서포티드 로우 머신','해머 로우 머신'],
+ ['레그 프레스 (또는 스미스 스쿼트)','레그프레스','핵 스쿼트 머신','브이 스쿼트 머신','레그 익스텐션 머신','레그 컬 머신'],
+ ['힙 쓰러스트 머신','스미스 힙 쓰러스트','케이블 힙 익스텐션','힙 어덕션','힙 어브덕션','힙 어덕션 (이너타이 / 다리 모으기)','힙 어브덕션 (아웃타이 / 다리 벌리기)','루마니안 데드리프트 (허리 주의)'],
+ ['와이드 랫풀다운','랫풀다운','뉴트럴 그립 랫풀다운','해머 하이로우 머신'],
+ ['시티드 케이블 로우','체스트 서포티드 로우 머신','해머 로우 머신','티바로우','체스트 서포티드 티바로우'],
  ['리어델트 플라이','리버스 펙덱','케이블 리어델트 플라이'],
  ['EZ바 컬','케이블 컬','암 컬 머신'],
  ['인클라인 덤벨 프레스 (한쪽)','인클라인 스미스 프레스','인클라인 머신 프레스'],
  ['펙덱 플라이','케이블 플라이','덤벨 플라이 (한쪽)'],
  ['어시스트 딥스 (보조)','딥스 머신','클로즈 그립 체스트 프레스'],
- ['덤벨 오버헤드 익스텐션','케이블 오버헤드 익스텐션','트라이셉스 머신'],
+ ['덤벨 오버헤드 익스텐션','케이블 오버헤드 트라이셉스 익스텐션','케이블 오버헤드 익스텐션','트라이셉스 머신'],
  ['어시스트 풀업 (보조)','랫풀다운 (풀업 대체)','해머 풀다운 머신'],
  ['원암 덤벨 로우 (한쪽)','원암 케이블 로우 (한쪽)','원암 머신 로우 (한쪽)'],
  ['케이블 페이스 풀','밴드 페이스 풀','리어델트 머신'],
@@ -177,13 +172,55 @@ const OPTIONS=[
 ];
 
 const ROUTINE_PRESETS=[
+ {group:'등 중심 2분할',title:'등 중심 2분할 A (등+어깨)',cardio:'인클라인 워킹 20분',items:[['어시스트 풀업 (보조)',30,8,3,8,12,90],['체스트 서포티드 티바로우',20,8,3,8,12,90],['랫풀다운',35,10,3,10,12,90],['시티드 케이블 로우',30,10,3,10,12,90],['사레레 머신',15,12,4,12,15,60]]},
+ {group:'등 중심 2분할',title:'등 중심 2분할 B (하체+최소 밀기)',cardio:'인클라인 워킹 25분',items:[['레그프레스',60,10,3,10,12,120],['힙 어브덕션',35,12,3,12,15,60],['힙 어덕션',35,12,3,12,15,60],['스미스 인클라인 프레스',40,8,3,8,10,90],['케이블 오버헤드 트라이셉스 익스텐션',15,10,3,10,12,60]]},
  {group:'기본 루틴',title:'상체 밀기 A',cardio:'천국의 계단 10분',items:[['스미스 인클라인 프레스',20,8,4,8,10,120],['플랫 스미스 벤치',30,8,3,8,10,90],['스미스 오버헤드 숄더 프레스',20,8,3,8,10,90],['사레레 머신',7.5,15,4,15,15,60],['케이블 트라이셉스 푸시다운',15,12,3,12,15,60]]},
  {group:'기본 루틴',title:'하체 + 당기기 B',cardio:'',items:[['레그 프레스 (또는 스미스 스쿼트)',60,10,3,10,12,120],['힙 쓰러스트 머신',15,12,3,12,15,90],['와이드 랫풀다운',35,8,4,8,12,90],['시티드 케이블 로우',30,8,3,8,10,90],['리어델트 플라이',15,15,3,15,20,60],['EZ바 컬',10,10,3,10,12,60]]},
  {group:'기본 루틴',title:"상체 밀기 A'",cardio:'유산소 20분',items:[['인클라인 덤벨 프레스 (한쪽)',10,8,4,8,12,90],['펙덱 플라이',25,12,3,12,15,60],['사레레 머신',7.5,15,5,15,20,60],['어시스트 딥스 (보조)',30,8,3,8,12,90],['덤벨 오버헤드 익스텐션',6,12,3,12,15,60]]},
  {group:'기본 루틴',title:"상체 당기기 B'",cardio:'유산소 20분',items:[['어시스트 풀업 (보조)',30,8,4,8,10,90],['원암 덤벨 로우 (한쪽)',12,10,4,10,12,90],['케이블 페이스 풀',15,15,3,15,20,60],['덤벨 해머 컬 (한쪽)',8,10,3,10,12,60],['인클라인 덤벨 컬 (한쪽)',6,10,3,10,12,60]]},
- {group:'추천 새 루틴',title:'하체 집중',cardio:'유산소 15분',items:[['레그 프레스 (또는 스미스 스쿼트)',60,10,4,10,12,120],['힙 쓰러스트 머신',20,12,3,12,15,90],['레그 익스텐션 머신',25,12,3,12,15,60],['레그 컬 머신',20,12,3,12,15,60],['힙 어브덕션 (아웃타이 / 다리 벌리기)',30,15,3,12,15,60],['힙 어덕션 (이너타이 / 다리 모으기)',30,15,3,12,15,60]]}
+ {group:'추천 새 루틴',title:'하체 집중',cardio:'유산소 15분',items:[['레그 프레스 (또는 스미스 스쿼트)',60,10,4,10,12,120],['힙 쓰러스트 머신',20,12,3,12,15,90],['레그 익스텐션 머신',25,12,3,12,15,60],['레그 컬 머신',20,12,3,12,15,60],['힙 어브덕션 (아웃타이 / 다리 벌리기)',30,15,3,12,15,60],['힙 어덕션 (이너타이 / 다리 모으기)',30,15,3,12,15,60]]},
+ {group:'추천 새 루틴',title:'등·삼두 보강',cardio:'인클라인 워킹 20분',items:[['티바로우',20,10,4,10,12,90],['와이드 랫풀다운',35,10,3,8,12,90],['케이블 오버헤드 트라이셉스 익스텐션',15,12,3,12,15,60],['케이블 페이스 풀',15,15,3,15,20,60],['EZ바 컬',10,10,3,10,12,60]]},
+ {group:'추천 새 루틴',title:'둔근·힙 보강',cardio:'인클라인 워킹 20분',items:[['스미스 힙 쓰러스트',20,12,3,12,15,90],['힙 어브덕션',35,15,3,15,20,60],['힙 어덕션',35,15,3,15,20,60],['레그 익스텐션',25,12,3,12,15,60],['레그 컬',20,12,3,12,15,60]]}
 ];
 const makeRoutineFromPreset=p=>({title:p.title,cardio:p.cardio,cardioDone:false,ex:p.items.map(it=>ex(...it))});
+const FINISHER_OPTIONS=[
+ {id:'incline',label:'인클라인 워킹',min:20,inc:8,speed:4.5,kcalPerMin:7},
+ {id:'stair',label:'천국의 계단',min:10,kcalPerMin:10},
+ {id:'bike',label:'실내 자전거',min:20,kcalPerMin:7},
+ {id:'treadmill',label:'러닝머신 걷기/조깅',min:20,kcalPerMin:8.5},
+ {id:'free',label:'자유 유산소',min:20,kcalPerMin:7}
+];
+const parseCardio=s=>{
+ const str=String(s||'').trim();
+ if(!str)return {id:'',min:0,inc:8,speed:4.5};
+ const m=str.match(/(\d+)\s*분/);
+ const min=m?Number(m[1]):20;
+ const incM=str.match(/경사\s*(\d+(?:\.\d+)?)\s*%/);
+ const spdM=str.match(/(\d+(?:\.\d+)?)\s*km\/h/i);
+ const hit=FINISHER_OPTIONS.find(o=>str.includes(o.label))||(/천국의 계단/.test(str)?FINISHER_OPTIONS[1]:FINISHER_OPTIONS[4]);
+ return {id:hit.id,min,inc:incM?Number(incM[1]):(hit.inc||8),speed:spdM?Number(spdM[1]):(hit.speed||4.5)};
+};
+const finisherOf=day=>{
+ const p=parseCardio(day?.cardio);
+ const id=(day?.cardioType&&day.cardioType)?day.cardioType:p.id;
+ if(!id)return null;
+ const opt=FINISHER_OPTIONS.find(o=>o.id===id)||FINISHER_OPTIONS[4];
+ return {opt,min:Number(day?.cardioMin)||p.min||opt.min||20,inc:Number(day?.cardioInc)||p.inc||8,speed:Number(day?.cardioSpeed)||p.speed||4.5};
+};
+// ACSM 트레드밀 걷기 추정식: VO2 = 3.5 + 0.1*v + 1.8*v*grade (v: m/min), kcal = VO2 * 체중 / 1000 * 5
+const inclineKcal=(weight,speedKmh,incPct,min)=>{
+ const v=Number(speedKmh)*1000/60;
+ const grade=Number(incPct)/100;
+ const vo2=3.5+0.1*v+1.8*v*grade;
+ return Math.round(Number(min||0)*vo2*Math.max(30,Number(weight||65))/1000*5);
+};
+const finisherCalories=(opt,min,inc,speed,weight)=>{
+ if(!opt)return 0;
+ if(opt.id==='incline')return inclineKcal(weight,speed,inc,min);
+ return Math.round(Number(min||0)*(opt.kcalPerMin||7));
+};
+const finisherLabel=(opt,min)=>opt.id==='incline'?`인클라인 워킹 ${min}분`:opt.id==='free'?`유산소 ${min}분`:`${opt.label} ${min}분`;
+const finisherDetail=(opt,min,inc,speed)=>opt.id==='incline'?`경사 ${inc}% · ${speed}km/h · ${min}분`:`${min}분`;
 const partOf=n=>/플랭크|크런치|레그레이즈/.test(n)?['코어','#dcfce7','#15803d']:/레그|스쿼트|힙|글루트|런지|어브덕|어덕|이너|아웃|데드리프트/.test(n)?['하체','#ede9fe','#6d28d9']:/풀|로우|컬|리어|리버스/.test(n)?['당기기','#dbeafe','#1d4ed8']:['밀기','#ffedd5','#c2410c'];
 const wdOf=(d,i)=>d.wd??[1,2,4,5][i]??-1;
 const MN={chest:'가슴',sh:'어깨',rear:'후면어깨',back:'등',bi:'이두',tri:'삼두',quad:'허벅지 앞',glute:'둔근',ham:'허벅지 뒤'};
@@ -214,7 +251,7 @@ function StampHome({data,up,healthData,healthBusy,healthErr,onRefreshHealth}){
  const [cat,setCat]=useState('전체');
  const [picked,setPicked]=useState(QUICK_EXERCISES[0].name);
  const [customName,setCustomName]=useState('');
- const [inp,setInp]=useState({w:30,r:10,s:3,min:20});
+ const [inp,setInp]=useState({w:30,r:10,s:3,min:20,inc:8,speed:4.5});
  const [bpOpen,setBpOpen]=useState(false);
  const [bpForm,setBpForm]=useState({sys:'',dia:'',pulse:''});
 
@@ -237,19 +274,22 @@ function StampHome({data,up,healthData,healthBusy,healthErr,onRefreshHealth}){
  const filteredEx=cat==='전체'?QUICK_EXERCISES:QUICK_EXERCISES.filter(e=>e.cat===cat);
  const meta=picked==='__custom__'?{name:customName.trim()||'직접 운동',cat:'상체',type:'weight',kcalPerSet:10}:(QUICK_EXERCISES.find(e=>e.name===picked)||QUICK_EXERCISES[0]);
  const effectiveLoad=meta.type==='assist'?Math.max(0,Math.round((curWeight-Number(inp.w||0))*10)/10):Number(inp.w||0);
- const calcVol=meta.type==='cardio'?0:Math.round(effectiveLoad*Number(inp.r||0)*Number(inp.s||0));
- const estKcal=meta.type==='cardio'?Math.round(Number(inp.min||0)*(meta.kcalPerMin||8)):Math.round(Number(inp.s||0)*(meta.kcalPerSet||10));
+ const isCardioType=meta.type==='cardio'||meta.type==='incline_cardio';
+ const calcVol=isCardioType?0:Math.round(effectiveLoad*Number(inp.r||0)*Number(inp.s||0));
+ const estKcal=meta.type==='incline_cardio'?inclineKcal(curWeight,inp.speed,inp.inc,inp.min):meta.type==='cardio'?Math.round(Number(inp.min||0)*(meta.kcalPerMin||8)):Math.round(Number(inp.s||0)*(meta.kcalPerSet||10));
 
  const pickEx=(e)=>{
   setPicked(e.name);
-  if(e.type==='cardio')setInp(p=>({...p,min:e.min||20}));
+  if(e.type==='incline_cardio')setInp(p=>({...p,min:e.min||20,inc:e.inc||8,speed:e.speed||4.5}));
+  else if(e.type==='cardio')setInp(p=>({...p,min:e.min||20}));
   else setInp(p=>({...p,w:e.w||10,r:e.r||10,s:e.s||3}));
  };
 
  const addQuickWorkout=()=>{
   const title=picked==='__custom__'?(customName.trim()||'직접 입력 운동'):meta.name;
-  const entry=meta.type==='cardio'
-   ?{id:uid(),date:sel,title,vol:0,durationMin:Number(inp.min||0),kcal:estKcal,source:'stamp',ex:[title]}
+  const cardDetail=meta.type==='incline_cardio'?`경사 ${Number(inp.inc||8)}% · ${Number(inp.speed||4.5)}km/h · ${Number(inp.min||20)}분`:undefined;
+  const entry=isCardioType
+   ?{id:uid(),date:sel,title,vol:0,durationMin:Number(inp.min||0),kcal:estKcal,source:'stamp',ex:[title],...(cardDetail?{detail:cardDetail}:{})}
    :{id:uid(),date:sel,title,vol:calcVol,kcal:estKcal,source:'stamp',ex:[title],detail:[{name:title,assist:meta.type==='assist',sets:Array.from({length:Math.max(1,Number(inp.s||1))},()=>({w:Number(inp.w||0),r:Number(inp.r||0)}))}]};
   up(d=>{
    const cur=d.history||[];
@@ -382,12 +422,29 @@ function StampHome({data,up,healthData,healthBusy,healthErr,onRefreshHealth}){
    </div>
    <div className="subcard space-y-2.5">
     {picked==='__custom__'&&<input className="w-full text-xs" placeholder="운동 이름 입력 (예: 스미스 스쿼트)" value={customName} onChange={e=>setCustomName(e.target.value)}/>}
-    {meta.type==='cardio'?(
-     <label className="block space-y-1 text-xs text-zinc-600">
-      <span>운동 시간 (분)</span>
-      <input type="number" className="w-full font-bold" value={inp.min} onChange={e=>setInp({...inp,min:e.target.value})}/>
-     </label>
-    ):(
+    {isCardioType?(
+     meta.type==='incline_cardio'?(
+      <div className="grid grid-cols-3 gap-2 text-xs text-zinc-600">
+       <label className="space-y-1">
+        <span>경사 (%)</span>
+        <input type="number" step="0.5" min="0" className="w-full font-bold" value={inp.inc} onChange={e=>setInp({...inp,inc:e.target.value})}/>
+       </label>
+       <label className="space-y-1">
+        <span>속도 (km/h)</span>
+        <input type="number" step="0.5" min="1" className="w-full font-bold" value={inp.speed} onChange={e=>setInp({...inp,speed:e.target.value})}/>
+       </label>
+       <label className="space-y-1">
+        <span>시간 (분)</span>
+        <input type="number" className="w-full font-bold" value={inp.min} onChange={e=>setInp({...inp,min:e.target.value})}/>
+       </label>
+      </div>
+     ):(
+      <label className="block space-y-1 text-xs text-zinc-600">
+       <span>운동 시간 (분)</span>
+       <input type="number" className="w-full font-bold" value={inp.min} onChange={e=>setInp({...inp,min:e.target.value})}/>
+      </label>
+     )
+    ):( 
      <div className="grid grid-cols-3 gap-2 text-xs text-zinc-600">
       <label className="space-y-1">
        <span>{meta.type==='assist'?'보조 무게(kg)':'중량(kg)'}</span>
@@ -406,9 +463,13 @@ function StampHome({data,up,healthData,healthBusy,healthErr,onRefreshHealth}){
     <div className="text-xs text-zinc-600 space-y-0.5">
      {meta.type==='assist'?(
       <p>보조 {inp.w}kg(실부하 <b>{effectiveLoad}kg</b>) · {inp.r}회×{inp.s}세트 · 볼륨 <b>{calcVol.toLocaleString()}kg</b></p>
-     ):meta.type==='cardio'?(
-      <p>{meta.name} · <b>{inp.min}분</b> 유산소</p>
-     ):(
+     ):isCardioType?(
+      meta.type==='incline_cardio'?(
+       <p>{meta.name} · 경사 <b>{inp.inc}%</b> · <b>{inp.speed}km/h</b> · <b>{inp.min}분</b></p>
+      ):(
+       <p>{meta.name} · <b>{inp.min}분</b> 유산소</p>
+      )
+     ):( 
       <p>{inp.w}kg · {inp.r}회×{inp.s}세트 · 볼륨 <b>{calcVol.toLocaleString()}kg</b></p>
      )}
      <p className="text-orange-600 font-bold">예상 약 {estKcal} kcal</p>
@@ -422,6 +483,7 @@ function StampHome({data,up,healthData,healthBusy,healthErr,onRefreshHealth}){
       <div key={x.id} className="flex justify-between items-center bg-zinc-50 border border-zinc-200 rounded-xl px-3 py-2 text-xs">
        <div>
         <b className="text-zinc-900">{x.title}</b>
+        {typeof x.detail==='string'&&x.detail&&<span className="ml-2 text-[11px] text-zinc-500">{x.detail.replace(/\s*·?\s*\d+분$/,'')}</span>}
         <span className="ml-2 text-zinc-500">
          {x.vol>0&&`${x.vol.toLocaleString()}kg`}
          {x.vol>0&&x.durationMin>0&&' · '}
@@ -651,7 +713,7 @@ function Calendar({data,up,healthData}){
   {list.map(x=>(
    <div key={x.id} className="text-sm border-t border-zinc-200 pt-2 space-y-1.5">
     <div className="flex justify-between items-center">
-     <div><b className="text-zinc-900">{x.title}</b> <span className="text-xs text-zinc-500">{x.vol>0?`${Math.round(x.vol).toLocaleString()}kg`:''} {x.durationMin>0?`${x.durationMin}분`:''}</span></div>
+     <div><b className="text-zinc-900">{x.title}</b> <span className="text-xs text-zinc-500">{x.vol>0?`${Math.round(x.vol).toLocaleString()}kg`:''} {x.durationMin>0?`${x.durationMin}분`:''}</span>{typeof x.detail==='string'&&x.detail&&<span className="block text-[11px] text-zinc-500">{x.detail}</span>}</div>
      <button className="text-xs text-zinc-400 hover:text-rose-600" onClick={()=>up(d=>{d.history=d.history.filter(z=>z.id!==x.id)})}>삭제</button>
     </div>
     {Array.isArray(x.detail)&&x.detail.length>0&&<div className="space-y-1">
@@ -696,11 +758,54 @@ function Workout({data,up,startTimer,onAfterRecord,healthData}){
  const applyPreset=(title,addNew=false)=>{
   const p=ROUTINE_PRESETS.find(x=>x.title===title);if(!p)return;
   if(addNew){up(d=>{d.days.push({...makeRoutineFromPreset(p),wd:-1})});setDi(data.days.length);}
-  else{edit(d=>{const nr=makeRoutineFromPreset(p);d.title=nr.title;d.cardio=nr.cardio;d.cardioDone=false;d.ex=nr.ex});}
+  else{edit(d=>{const nr=makeRoutineFromPreset(p);d.title=nr.title;d.cardio=nr.cardio;d.cardioDone=false;delete d.cardioType;delete d.cardioMin;delete d.cardioInc;delete d.cardioSpeed;d.ex=nr.ex});}
   setCustomMode(false);setTplOpen(false);
  };
+ const fin=finisherOf(day);
+ const curBodyW=(data.bodyWeight?.[recDate||today()])??[...(data.inbody||[])].sort((a,b)=>b.date.localeCompare(a.date))[0]?.w??65;
+ const setFin=(patch)=>edit(d=>{
+  if(patch.id===''){d.cardio='';delete d.cardioType;delete d.cardioMin;delete d.cardioInc;delete d.cardioSpeed;d.cardioDone=false;return}
+  const cur=finisherOf(d);
+  const opt=patch.id?FINISHER_OPTIONS.find(o=>o.id===patch.id):cur?.opt;
+  if(!opt)return;
+  const switching=!!patch.id&&cur?.opt.id!==patch.id;
+  if(switching)d.cardioDone=false;
+  const next={min:(switching?opt.min:cur?.min)||opt.min||20,inc:(switching?opt.inc:cur?.inc)||opt.inc||8,speed:(switching?opt.speed:cur?.speed)||opt.speed||4.5,...patch};
+  d.cardioType=opt.id;d.cardioMin=next.min;d.cardioInc=next.inc;d.cardioSpeed=next.speed;
+  d.cardio=finisherLabel(opt,next.min);
+ });
+ const toggleCardioDone=(checked)=>{
+  const date=recDate||today();
+  const f=fin;
+  edit(d=>{d.cardioDone=checked});
+  if(!f)return;
+  const title=`${finisherLabel(f.opt,f.min)} (마무리)`;
+  const detail=finisherDetail(f.opt,f.min,f.inc,f.speed);
+  const kcal=finisherCalories(f.opt,f.min,f.inc,f.speed,curBodyW);
+  up(d=>{
+   d.history=(d.history||[]).filter(x=>!(x.source==='cardio_finisher'&&x.date===date));
+   if(checked)d.history=[{id:uid(),date,title,vol:0,durationMin:f.min,kcal,source:'cardio_finisher',ex:[f.opt.label],detail},...d.history].slice(0,400);
+  });
+ };
+ const backA=ROUTINE_PRESETS.find(p=>p.title==='등 중심 2분할 A (등+어깨)');
+ const backB=ROUTINE_PRESETS.find(p=>p.title==='등 중심 2분할 B (하체+최소 밀기)');
+ const hasBack=(data.days||[]).some(d=>/^등 중심 2분할/.test(d.title||''));
+ const applyBackDay=(p)=>{if(!p)return;edit(d=>{const nr=makeRoutineFromPreset(p);d.title=nr.title;d.cardio=nr.cardio;d.cardioDone=false;delete d.cardioType;delete d.cardioMin;delete d.cardioInc;delete d.cardioSpeed;d.ex=nr.ex});setCustomMode(false);setTplOpen(false);setNote('')};
+ const applyBack4=()=>{if(!backA||!backB)return;up(d=>{d.days=[{...makeRoutineFromPreset(backA),wd:1},{...makeRoutineFromPreset(backB),wd:2},{...makeRoutineFromPreset(backA),wd:4},{...makeRoutineFromPreset(backB),wd:5}]});setDi(0);setCustomMode(false);setTplOpen(false);setDel(false);setNote('등 중심 2분할 4일 루틴(월A·화B·목A·금B)으로 세팅했어요.')};
 
  return <div className="space-y-3">
+  {!hasBack&&<div className="card space-y-2 border-orange-200 bg-orange-50/40">
+   <div className="flex justify-between items-center gap-2">
+    <h3 className="text-sm font-bold text-orange-800">추천 · 등 중심 2분할 (5주 과부하용)</h3>
+    <span className="text-[10px] font-bold text-orange-700 bg-white border border-orange-200 rounded-full px-2 py-0.5 whitespace-nowrap">주 4회</span>
+   </div>
+   <p className="text-[11px] text-zinc-600">A(등·어깨 5종) · B(하체 3 + 최소 가슴·삼두 2) — 월 A / 화 B / 목 A / 금 B, 허리 L5 보호 기준</p>
+   <div className="grid grid-cols-2 gap-1">
+    <button className="btn text-xs" onClick={()=>applyBackDay(backA)}>A를 이 루틴에 적용</button>
+    <button className="btn text-xs" onClick={()=>applyBackDay(backB)}>B를 이 루틴에 적용</button>
+   </div>
+   <button className="btn on w-full text-xs" onClick={applyBack4}>등 중심 2분할 4일 루틴으로 세팅 (기존 4일 루틴 교체)</button>
+  </div>}
   <div className="grid grid-cols-5 gap-1">
    {data.days.map((d,i)=><button key={i} className={'btn flex-col text-sm !py-1.5 '+(i===safeDi?'on':'')} onClick={()=>{setDi(i);setDel(false);setNote('');setCustomMode(false)}}>D{i+1}<span className={'block text-[10px] '+(i===safeDi?'text-orange-50':'text-zinc-500')}>{WD[wdOf(d,i)]||'미정'}</span></button>)}
    <button className="btn text-sm" onClick={()=>setTplOpen('new')}>+ 날</button>
@@ -708,7 +813,7 @@ function Workout({data,up,startTimer,onAfterRecord,healthData}){
   <div className="flex gap-1 items-center text-sm text-zinc-700">요일
    <select value={wdOf(day,safeDi)} onChange={v=>{const n=+v.target.value;edit(d=>{d.wd=n})}}><option value={-1}>미정</option>{WD.map((w,i)=><option key={w} value={i}>{w}요일</option>)}</select>
    <select className="flex-1 font-medium" value={customMode||!isPreset?'__custom__':day.title} onChange={v=>{if(v.target.value==='__custom__'){setCustomMode(true);return}applyPreset(v.target.value,false)}}>
-    {['기본 루틴','추천 새 루틴'].map(g=><optgroup key={g} label={g}>{ROUTINE_PRESETS.filter(p=>p.group===g).map(p=><option key={p.title} value={p.title}>{p.title}</option>)}</optgroup>)}
+    {['등 중심 2분할','기본 루틴','추천 새 루틴'].map(g=><optgroup key={g} label={g}>{ROUTINE_PRESETS.filter(p=>p.group===g).map(p=><option key={p.title} value={p.title}>{p.title}</option>)}</optgroup>)}
     <option value="__custom__">직접 입력</option>
    </select>
    {safeDi>=4&&<button className="btn text-xs" onClick={()=>{if(!del){setDel(true);return}up(d=>{d.days.splice(safeDi,1)});setDi(0);setDel(false)}}>{del?'삭제 확인':'삭제'}</button>}
@@ -768,6 +873,40 @@ function Workout({data,up,startTimer,onAfterRecord,healthData}){
      <button className="btn on-em !min-h-[28px] text-xs" onClick={()=>edit(d=>{d.ex[i].sets=d.ex[i].sets.map(s=>({w:Math.max(0,s.w+(assist?-5:2.5)),r:e.lo,done:false}))})}>적용</button></div>}
    </div>})}
   <button className="btn w-full" onClick={()=>edit(d=>{d.ex.push(ex('새 운동',10,10,3,10,12,90))})}>+ 운동 추가</button>
+  <div className="card space-y-2.5">
+   <div className="flex justify-between items-center">
+    <h3 className="font-bold text-sm text-zinc-900">마무리 유산소</h3>
+    <span className="text-[11px] text-zinc-500">{fmtMD(recDate||today())}</span>
+   </div>
+   <div className="flex flex-wrap gap-1.5">
+    {FINISHER_OPTIONS.map(o=><button key={o.id} className={'chip '+(fin?.opt.id===o.id?'chip-on':'')} onClick={()=>setFin(fin?.opt.id===o.id?{id:''}:{id:o.id})}>{o.label}</button>)}
+   </div>
+   {fin?(
+    <div className="subcard space-y-2.5">
+     <div className="flex flex-wrap items-center gap-1.5">
+      <span className="text-xs text-zinc-600">시간</span>
+      {[10,15,20,25,30].map(m=><button key={m} className={'chip '+(fin.min===m?'chip-on':'')} onClick={()=>setFin({min:m})}>{m}분</button>)}
+      <input type="number" className="w-16 text-xs" value={fin.min} onChange={e=>setFin({min:Math.max(1,Number(e.target.value)||1)})}/>
+     </div>
+     {fin.opt.id==='incline'&&<div className="grid grid-cols-2 gap-2 text-xs text-zinc-600">
+      <label className="space-y-1"><span>경사 (%)</span>
+       <input type="number" step="0.5" min="0" max="30" className="w-full font-bold" value={fin.inc} onChange={e=>setFin({inc:Math.max(0,Number(e.target.value)||0)})}/></label>
+      <label className="space-y-1"><span>속도 (km/h)</span>
+       <input type="number" step="0.5" min="1" max="15" className="w-full font-bold" value={fin.speed} onChange={e=>setFin({speed:Math.max(0,Number(e.target.value)||0)})}/></label>
+     </div>}
+     <div className="text-xs text-zinc-600 space-y-0.5">
+      <p><b className="text-zinc-900">{fin.opt.label}</b>{fin.opt.id==='incline'&&` · 경사 ${fin.inc}% · ${fin.speed}km/h`} · <b>{fin.min}분</b> · 약 <b className="text-orange-600">{finisherCalories(fin.opt,fin.min,fin.inc,fin.speed,curBodyW)} kcal</b></p>
+      <p className="text-[11px] text-zinc-400">기준 체중 {Number(curBodyW).toFixed(1)}kg{fin.opt.id==='incline'?' · ACSM 경사 걷기 추정식':''}</p>
+     </div>
+     <label className={'flex items-center justify-between rounded-xl px-3 py-2 border cursor-pointer '+(day.cardioDone?'bg-emerald-50 border-emerald-200':'bg-white border-zinc-200')}>
+      <span className="text-xs font-bold text-zinc-800">{day.cardioDone?'유산소 완료 · 기록에 반영됨':'완료 체크 → 기록(스탬프)에 반영'}</span>
+      <input type="checkbox" checked={!!day.cardioDone} onChange={e=>toggleCardioDone(e.target.checked)}/>
+     </label>
+    </div>
+   ):(
+    <p className="text-xs text-zinc-400 border border-dashed border-zinc-200 rounded-xl py-2.5 text-center">유산소 종목을 고르면 시간·경사·속도를 설정하고 완료 체크할 수 있어요.</p>
+   )}
+  </div>
   <Calendar data={data} up={up} healthData={healthData}/>
  </div>;
 }
@@ -1065,6 +1204,643 @@ function Body({data,up,onOpenGoals}){
  </div>;
 }
 
+// --- 분석 탭: 삼성헬스 분석 대시보드 + 5주 점진적 과부하 로드맵 + 로컬 CSV ---
+const CSV_KEY='fit30_csv_v1';
+const STEP_GOAL_KEY='fit30_goal_steps';
+const OVERLOAD_KEY='fit30_overload_v1';
+const DEFAULT_STEP_GOAL=8000;
+
+const csvNum=v=>{const n=Number(String(v??'').replace(/[^0-9.\-]/g,''));return isNaN(n)?0:n};
+const normDate=v=>{
+ if(v==null)return '';
+ const s=String(v).trim().replace(/^"|"$/g,'');
+ if(!s)return '';
+ if(/^\d{10}(\.\d+)?$/.test(s))return iso(new Date(Number(s)*1000));
+ if(/^\d{13}(\.\d+)?$/.test(s))return iso(new Date(Number(s)));
+ let m=s.match(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);
+ if(m)return `${m[1]}-${String(+m[2]).padStart(2,'0')}-${String(+m[3]).padStart(2,'0')}`;
+ m=s.match(/^(\d{4})(\d{2})(\d{2})/);
+ if(m)return `${m[1]}-${m[2]}-${m[3]}`;
+ return '';
+};
+const parseTimeVal=v=>{
+ if(v==null)return null;
+ const s=String(v).trim();
+ if(!s)return null;
+ if(/^\d{10}(\.\d+)?$/.test(s))return Number(s)*1000;
+ if(/^\d{13}(\.\d+)?$/.test(s))return Number(s);
+ const t=Date.parse(s.replace(' ','T'));
+ return isNaN(t)?null:t;
+};
+const parseCsvRows=t=>{
+ const rows=[];let row=[],cur='',q=false;
+ const s=String(t||'').replace(/^\uFEFF/,'');
+ for(let i=0;i<s.length;i++){
+  const ch=s[i];
+  if(q){
+   if(ch==='"'){if(s[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch;
+  }else{
+   if(ch==='"')q=true;
+   else if(ch===','){row.push(cur);cur=''}
+   else if(ch==='\n'){row.push(cur);cur='';if(row.some(x=>x.trim()!==''))rows.push(row);row=[]}
+   else if(ch!=='\r')cur+=ch;
+  }
+ }
+ if(cur!==''||row.length){row.push(cur);if(row.some(x=>x.trim()!==''))rows.push(row)}
+ return rows;
+};
+const parseHealthCsv=(text,name)=>{
+ const rows=parseCsvRows(text);
+ if(rows.length<2)throw new Error('데이터 행이 없습니다');
+ const header=rows[0].map(h=>String(h).trim());
+ const low=header.map(h=>h.toLowerCase());
+ const col=re=>low.findIndex(h=>re.test(h));
+ const body=rows.slice(1);
+ const nameLow=String(name||'').toLowerCase();
+ const out={steps:{},sleep:{},exercise:{}};
+ const iDate=col(/(date|day|날짜|일자)/);
+ const iStart=col(/start/),iEnd=col(/end/);
+ const iStage=col(/stage|단계/);
+ const iTotal=col(/total.*min|sleep.*min|수면.*분|total_min/);
+ const iDur=col(/^duration$|duration|minutes/);
+ const iDeep=col(/deep/),iRem=col(/rem/),iLight=col(/light|shallow/),iAwake=col(/awake/);
+ const exish=/exercise|workout|운동/.test(nameLow)||col(/exercise|workout/)>=0;
+ const sleepish=/sleep|수면/.test(nameLow)||col(/sleep/)>=0||iStage>=0||iDeep>=0||iAwake>=0;
+ const iSrc=col(/source|origin|app|package|device|출처/);
+ const fileOrigin=sleepOriginOf(name)||'';
+ // 1) 걸음수
+ const iStep=col(/step_count|steps_total|steps|걸음/);
+ if(iStep>=0&&!/cal/.test(low[iStep])&&!sleepish&&!exish){
+  body.forEach(r=>{
+   const d=normDate(r[iDate>=0?iDate:(iStart>=0?iStart:0)]);
+   const v=csvNum(r[iStep]);
+   if(d&&v>0&&v<200000)out.steps[d]=Math.max(out.steps[d]||0,Math.round(v));
+  });
+ }
+ // 2) 수면
+ if(sleepish){
+  if(iTotal>=0&&(iDeep>=0||iRem>=0||iLight>=0||iAwake>=0)){
+   body.forEach(r=>{
+    const d=normDate(iDate>=0?r[iDate]:(iEnd>=0?r[iEnd]:(iStart>=0?r[iStart]:0)));
+    const tot=csvNum(r[iTotal]);
+    if(!d||tot<=0||tot>900)return;
+    out.sleep[d]={total:Math.round(tot),deep:iDeep>=0?Math.round(csvNum(r[iDeep])):0,rem:iRem>=0?Math.round(csvNum(r[iRem])):0,light:iLight>=0?Math.round(csvNum(r[iLight])):0,awake:iAwake>=0?Math.round(csvNum(r[iAwake])):0,origin:(iSrc>=0?sleepOriginOf(r[iSrc]):'')||fileOrigin||'other'};
+   });
+  }else{
+   const buckets={};
+   body.forEach(r=>{
+    let mins=0;
+    if(iStart>=0&&iEnd>=0){
+     const st=parseTimeVal(r[iStart]),en=parseTimeVal(r[iEnd]);
+     if(st!=null&&en!=null&&en>st)mins=(en-st)/60000;
+    }else if(iTotal>=0)mins=csvNum(r[iTotal]);
+    else if(iDur>=0){mins=csvNum(r[iDur]);if(/sec/.test(low[iDur])||mins>900)mins=mins/60}
+    if(mins<=0||mins>900)return;
+    const d=normDate(iEnd>=0?r[iEnd]:'')||normDate(iDate>=0?r[iDate]:'')||normDate(iStart>=0?r[iStart]:'');
+    if(!d)return;
+    const b=buckets[d]||{total:0,deep:0,rem:0,light:0,awake:0,stage:false,origin:''};
+    if(!b.origin)b.origin=(iSrc>=0?sleepOriginOf(r[iSrc]):'')||fileOrigin||'other';
+    if(iStage>=0){
+     const sg=String(r[iStage]).toLowerCase();
+     if(/awake|각성|깨어|깸/.test(sg)){b.awake+=mins;b.stage=true}
+     else if(/rem|렘/.test(sg)){b.rem+=mins;b.stage=true}
+     else if(/deep|깊/.test(sg)){b.deep+=mins;b.stage=true}
+     else if(/light|shallow|얕|core|핵심/.test(sg)){b.light+=mins;b.stage=true}
+     else b.total+=mins;
+    }else b.total+=mins;
+    buckets[d]=b;
+   });
+   Object.entries(buckets).forEach(([d,b])=>{
+    let o;
+    if(b.stage){
+     const stSum=b.deep+b.rem+b.light+b.awake;
+     const tot=stSum>0?stSum:b.total;
+     o={total:Math.min(900,Math.round(tot)),deep:Math.round(b.deep),rem:Math.round(b.rem),light:Math.round(b.light),awake:Math.round(b.awake),origin:b.origin||fileOrigin||'other'};
+    }else{
+     o={total:Math.min(900,Math.round(b.total)),deep:0,rem:0,light:0,awake:0,origin:b.origin||fileOrigin||'other'};
+    }
+    if(o.total>0)out.sleep[d]=o;
+   });
+  }
+ }
+ // 3) 운동
+ if(!sleepish||exish){
+  const iExMin=col(/duration.*min|duration_min|exercise.*min|minutes/);
+  const iExDur=col(/^duration$|duration$|duration_sec/);
+  body.forEach(r=>{
+   const d=normDate(iStart>=0?r[iStart]:(iDate>=0?r[iDate]:''));
+   if(!d)return;
+   let mins=0;
+   if(iExMin>=0)mins=csvNum(r[iExMin]);
+   else if(iExDur>=0){mins=csvNum(r[iExDur]);if(/sec/.test(low[iExDur])||mins>600)mins=mins/60}
+   else if(iStart>=0&&iEnd>=0){const st=parseTimeVal(r[iStart]),en=parseTimeVal(r[iEnd]);if(st!=null&&en!=null&&en>st)mins=(en-st)/60000}
+   if(mins<=0||mins>360)return;
+   out.exercise[d]=Math.min(600,Math.round(((out.exercise[d]||0)+mins)*10)/10);
+  });
+ }
+ return out;
+};
+const overlayDaily=(healthData,csv)=>{
+ const out={};
+ const ensure=d=>out[d]||(out[d]={date:d,steps:0,kcal:0,exMin:0,hr:null});
+ (healthData?.daily_summary||[]).forEach(r=>{
+  const d=String(r.date||'').slice(0,10);
+  if(!d)return;
+  const o=ensure(d);
+  o.steps=Number(r.steps??r.steps_total??0)||0;
+  o.kcal=Number(r.calories_dedup)||0;
+  o.exMin=Number(r.exercise_min)||0;
+  o.hr=(r.hr_avg_bpm!=null&&r.hr_avg_bpm!=='')?Number(r.hr_avg_bpm):null;
+ });
+ Object.entries(csv?.steps||{}).forEach(([d,v])=>{
+  if(!(v>0))return;
+  const o=ensure(d);
+  if(!(o.steps>0)){o.steps=v;o.stepsCsv=true}
+ });
+ Object.entries(csv?.exercise||{}).forEach(([d,v])=>{
+  if(!(v>0))return;
+  const o=ensure(d);
+  if(!(o.exMin>0)){o.exMin=v;o.exCsv=true}
+ });
+ return out;
+};
+// 수면 출처 분류: 삼성헬스 우선, 삼성헬스 없는 날만 구글(네스트/Google Fit/Health Connect) 보조, 그 외는 최후
+const sleepOriginOf=s=>{
+ const t=String(s||'').toLowerCase();
+ if(!t)return '';
+ if(/samsung|shealth|com\.sec\.android\.app\.shealth|삼성/.test(t))return 'samsung';
+ if(/nest|google|fitbit|com\.google|health ?connect|healthconnect|android\.health|헬스 ?커넥트|구글|넥스트/.test(t))return 'google';
+ return 'other';
+};
+const originLabel=o=>o==='samsung'?'삼성헬스':o==='google'?'구글 네스트(보조)':'기타 출처';
+const sleepMapOf=(healthData,csv)=>{
+ const best={};
+ const consider=(d,entry,rank)=>{
+  if(!d||!(entry.total>0))return;
+  const cur=best[d];
+  if(!cur||rank<cur.rank||(rank===cur.rank&&entry.total>cur.total))best[d]={...entry,date:d,rank};
+ };
+ (healthData?.sleep_summary||[]).forEach(r=>{
+  const d=String(r.date||'').slice(0,10);
+  const total=Number(r.total_min)||0;
+  if(!d||total<=0)return;
+  const rawSrc=r.source??r.origin??r.app??r.package??'';
+  const origin=sleepOriginOf(rawSrc)||'samsung';
+  const rank=origin==='samsung'?1:origin==='google'?2:3;
+  consider(d,{total:Math.round(total),deep:Math.round(Number(r.deep_min)||0),rem:Math.round(Number(r.rem_min)||0),light:Math.round(Number(r.light_min)||0),awake:Math.round(Number(r.awake_min)||0),origin,originRaw:String(rawSrc||'samsung')},rank);
+ });
+ Object.entries(csv?.sleep||{}).forEach(([d,v])=>{
+  if(!v||!(v.total>0))return;
+  const origin=sleepOriginOf(v.origin||v.file||'')||'other';
+  const rank=origin==='samsung'?1.5:origin==='google'?2.5:3.5;
+  consider(d,{total:Math.round(v.total),deep:Math.round(v.deep||0),rem:Math.round(v.rem||0),light:Math.round(v.light||0),awake:Math.round(v.awake||0),origin,originRaw:v.origin||v.file||''},rank);
+ });
+ (healthData?.daily_summary||[]).forEach(r=>{
+  const d=String(r.date||'').slice(0,10);
+  const s=r.sleep_min!=null?Number(r.sleep_min):0;
+  if(!d||!(s>0))return;
+  consider(d,{total:Math.round(s),deep:0,rem:0,light:0,awake:0,origin:'samsung',originRaw:'daily_summary.sleep_min'},1.8);
+ });
+ const out={};
+ Object.keys(best).forEach(d=>{const e=best[d];out[d]={date:e.date,total:e.total,deep:e.deep,rem:e.rem,light:e.light,awake:e.awake,origin:e.origin,originRaw:e.originRaw}});
+ return out;
+};
+const fmtHours=m=>{const t=Math.max(0,Math.round(Number(m)||0));return `${Math.floor(t/60)}시간 ${String(t%60).padStart(2,'0')}분`};
+const meanOf=arr=>arr.length?arr.reduce((a,b)=>a+b,0)/arr.length:null;
+const readFileText=f=>f.text?f.text():new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result||''));r.onerror=()=>rej(new Error('파일 읽기 실패'));r.readAsText(f)});
+
+const OVERLOAD_SPLITS={
+ 'back2':{label:'등 중심 2분할 (주 4일 · 월A/화B/목A/금B)',days:[
+  {id:'A',title:'Day A · 등 집중 + 측면/후면 어깨',cardio:'인클라인 워킹 경사 8% · 4.5km/h · 20분',items:[
+   {n:'어시스트 풀업 (보조)',r:'upper',part:'광배 너비',assist:true,reps:8,sets:3,inc:5,w4set:true},
+   {n:'체스트 서포티드 티바로우',r:'upper',part:'등 두께 · L5 보호',reps:8,sets:3,inc:5,w4set:true},
+   {n:'랫풀다운',r:'upper',part:'광배 하부·너비',reps:10,sets:3,inc:5,w4set:true},
+   {n:'시티드 케이블 로우',r:'upper',part:'중부 등',reps:10,sets:3,inc:5},
+   {n:'사레레 머신',r:'upper',part:'측면 삼각근',reps:12,sets:4,inc:2.5}
+  ]},
+  {id:'B',title:'Day B · 하체 + 최소 밀기/삼두',cardio:'인클라인 워킹 경사 8% · 4.5km/h · 25분',items:[
+   {n:'레그프레스',r:'lower',part:'허리 지지 하체',reps:10,sets:3,inc:5},
+   {n:'힙 어브덕션',r:'lower',part:'중둔근·골반 안정',reps:12,sets:3,inc:5},
+   {n:'힙 어덕션',r:'lower',part:'내전근',reps:12,sets:3,inc:5},
+   {n:'스미스 인클라인 프레스',r:'upper',part:'가슴 최소 유지',reps:8,sets:3,inc:2.5},
+   {n:'케이블 오버헤드 트라이셉스 익스텐션',r:'upper',part:'삼두 장두',reps:10,sets:3,inc:2.5}
+  ]}
+ ],weekDesc:[
+  '1주차 · 기준 세팅·자세 고정 — 각 종목 반복수 하한(8~10회)으로 폼·수축감 고정, RIR 2(2회 여유). 유산소: 인클라인 워킹 경사 8% · 4.5km/h · 15~20분',
+  '2주차 · 반복수 증가 — 같은 중량 유지, 세트당 +1~2회 (8→10회, 10→12회). 유산소 +2~3분',
+  '3주차 · 중량 업 1단계 — 반복수 상한(12회) 달성 종목 +2.5~5kg (어시스트 풀업은 보조 -2.5~5kg), 가슴은 +0~2.5kg만, 다시 8~10회',
+  '4주차 · 볼륨·강도 피크 — 3주차 중량에서 +1~2회 또는 등 핵심 1~2종목(티바로우·풀업/랫풀) +1세트. 유산소 경사 8% · 4.5~5.0km/h × 25~30분',
+  '5주차 · 디로딩·인바디 측정 주간 — 3주차 중량의 80% · 세트 -1로 피로 해소, 요추/관절 점검 후 다음 사이클 재시작'
+ ]},
+ 'full3':{label:'주 3일 (무분할 전신)',days:[
+  {id:'A',title:'전신 A',items:[{n:'스미스 스쿼트',r:'lower',reps:8,sets:3},{n:'벤치프레스',r:'upper',reps:8,sets:3},{n:'시티드 케이블 로우',r:'upper',reps:10,sets:3}]},
+  {id:'B',title:'전신 B',items:[{n:'루마니안 데드리프트',r:'lower',reps:8,sets:3},{n:'숄더 프레스',r:'upper',reps:10,sets:3},{n:'와이드 랫풀다운',r:'upper',reps:10,sets:3}]},
+  {id:'C',title:'전신 C',items:[{n:'레그프레스',r:'lower',reps:10,sets:3},{n:'스미스 인클라인 프레스',r:'upper',reps:8,sets:3},{n:'티바로우',r:'upper',reps:10,sets:3}]}
+ ]},
+ 'split4':{label:'주 4일 (상·하체)',days:[
+  {id:'UA',title:'상체 A',items:[{n:'벤치프레스',r:'upper',reps:8,sets:4},{n:'시티드 케이블 로우',r:'upper',reps:10,sets:3},{n:'숄더 프레스',r:'upper',reps:10,sets:3},{n:'케이블 트라이셉스 푸시다운',r:'upper',reps:12,sets:3}]},
+  {id:'LA',title:'하체 A',items:[{n:'스미스 스쿼트',r:'lower',reps:8,sets:4},{n:'루마니안 데드리프트',r:'lower',reps:8,sets:3},{n:'레그프레스',r:'lower',reps:10,sets:3},{n:'힙 어브덕션',r:'lower',reps:15,sets:3}]},
+  {id:'UB',title:'상체 B',items:[{n:'스미스 인클라인 프레스',r:'upper',reps:8,sets:4},{n:'와이드 랫풀다운',r:'upper',reps:10,sets:3},{n:'티바로우',r:'upper',reps:10,sets:3},{n:'EZ바 컬',r:'upper',reps:12,sets:3}]},
+  {id:'LB',title:'하체 B',items:[{n:'스미스 힙 쓰러스트',r:'lower',reps:10,sets:4},{n:'레그 익스텐션',r:'lower',reps:12,sets:3},{n:'레그 컬',r:'lower',reps:12,sets:3},{n:'힙 어덕션',r:'lower',reps:15,sets:3}]}
+ ]},
+ 'ppl5':{label:'주 5일 (PPL + 상·하)',days:[
+  {id:'P1',title:'Push',items:[{n:'벤치프레스',r:'upper',reps:8,sets:4},{n:'숄더 프레스',r:'upper',reps:10,sets:3},{n:'스미스 인클라인 프레스',r:'upper',reps:10,sets:3},{n:'케이블 트라이셉스 푸시다운',r:'upper',reps:12,sets:3}]},
+  {id:'PL',title:'Pull',items:[{n:'와이드 랫풀다운',r:'upper',reps:10,sets:4},{n:'시티드 케이블 로우',r:'upper',reps:10,sets:3},{n:'티바로우',r:'upper',reps:10,sets:3},{n:'EZ바 컬',r:'upper',reps:12,sets:3}]},
+  {id:'LG',title:'Legs',items:[{n:'스미스 스쿼트',r:'lower',reps:8,sets:4},{n:'루마니안 데드리프트',r:'lower',reps:8,sets:3},{n:'레그프레스',r:'lower',reps:10,sets:3},{n:'힙 어브덕션',r:'lower',reps:15,sets:3}]},
+  {id:'UP',title:'Upper',items:[{n:'스미스 인클라인 프레스',r:'upper',reps:8,sets:4},{n:'티바로우',r:'upper',reps:10,sets:3},{n:'케이블 오버헤드 트라이셉스 익스텐션',r:'upper',reps:12,sets:3},{n:'사레레 머신',r:'upper',reps:15,sets:3}]},
+  {id:'LW',title:'Lower',items:[{n:'스미스 힙 쓰러스트',r:'lower',reps:10,sets:4},{n:'레그 익스텐션',r:'lower',reps:12,sets:3},{n:'레그 컬',r:'lower',reps:12,sets:3},{n:'힙 어덕션',r:'lower',reps:15,sets:3}]}
+ ]}
+};
+const DEFAULT_BASE_W={'어시스트 풀업 (보조)':30,'체스트 서포티드 티바로우':20,'랫풀다운':35,'벤치프레스':30,'스미스 스쿼트':40,'스미스 인클라인 프레스':40,'숄더 프레스':20,'시티드 케이블 로우':30,'와이드 랫풀다운':35,'티바로우':20,'루마니안 데드리프트':40,'레그프레스':60,'레그 익스텐션':25,'레그 컬':20,'스미스 힙 쓰러스트':20,'힙 어브덕션':35,'힙 어덕션':35,'EZ바 컬':10,'케이블 트라이셉스 푸시다운':15,'케이블 오버헤드 트라이셉스 익스텐션':15,'사레레 머신':15};
+const roundHalf=v=>Math.round(v*2)/2;
+const progFor=(week,item,baseW)=>{
+ const w=Math.max(0,Number(baseW)||0);
+ const inc=item.inc??(item.r==='lower'?5:2.5);
+ const wUp=item.assist?Math.max(0,w-inc):roundHalf(w+inc);
+ if(week===1)return {w,reps:item.reps,sets:item.sets};
+ if(week===2)return {w,reps:item.reps+2,sets:item.sets};
+ if(week===3)return {w:wUp,reps:item.reps,sets:item.sets};
+ if(week===4)return {w:wUp,reps:item.reps+2,sets:item.sets+(item.w4set?1:0)};
+ return {w:item.assist?roundHalf(w):roundHalf(wUp*0.8),reps:item.reps,sets:Math.max(1,item.sets-1)};
+};
+const WEEK_INFO=[
+ {n:1,title:'기준',desc:'1주차 · 기준 중량으로 자세와 반복수 확보'},
+ {n:2,title:'반복↑',desc:'2주차 · 같은 중량에서 반복수 +2회'},
+ {n:3,title:'중량↑',desc:'3주차 · 상체 +2.5kg / 하체 +5kg 증량 (반복수는 기준으로)'},
+ {n:4,title:'증량·반복↑',desc:'4주차 · 3주차 증량 유지 + 반복수 +2회'},
+ {n:5,title:'디로딩',desc:'5주차 · 디로딩 (중량 80% · 세트 1개 축소) 회복 주간'}
+];
+
+function Analytics({data,healthData,healthBusy,healthErr,onRefreshHealth}){
+ const [sub,setSub]=useState('health');
+ const [period,setPeriod]=useState(7);
+ const [metric,setMetric]=useState('steps');
+ const [stepGoal,setStepGoal]=useState(()=>{const v=Number(localStorage.getItem(STEP_GOAL_KEY));return v>0?v:DEFAULT_STEP_GOAL});
+ const [csv,setCsv]=useState(()=>{try{const j=JSON.parse(localStorage.getItem(CSV_KEY));if(j&&typeof j==='object')return {steps:j.steps||{},sleep:j.sleep||{},exercise:j.exercise||{},files:Array.isArray(j.files)?j.files:[]}}catch(e){}return {steps:{},sleep:{},exercise:{},files:[]}});
+ const [csvMsg,setCsvMsg]=useState('');
+ const [csvErr,setCsvErr]=useState(false);
+ const [csvBusy,setCsvBusy]=useState(false);
+ const [drag,setDrag]=useState(false);
+ const fileRef=useRef(null);
+ const [ov,setOv]=useState(()=>{try{const j=JSON.parse(localStorage.getItem(OVERLOAD_KEY));if(j&&typeof j==='object')return {split:j.split||'back2',weights:j.weights||{},checks:j.checks||{}}}catch(e){}return {split:'back2',weights:{},checks:{}}});
+ const [week,setWeek]=useState(1);
+ const [sleepSel,setSleepSel]=useState('');
+ const [wOpen,setWOpen]=useState(()=>!(ov.weights&&Object.keys(ov.weights).length));
+ useEffect(()=>{try{localStorage.setItem(OVERLOAD_KEY,JSON.stringify(ov))}catch(e){}},[ov]);
+ const setOvPatch=fn=>setOv(o=>{const c={...o,weights:{...(o.weights||{})},checks:{...(o.checks||{})}};fn(c);return c});
+
+ const todayStr=today();
+ const dates=Array.from({length:period},(_,i)=>addDays(todayStr,-(period-1-i)));
+ const daily=overlayDaily(healthData,csv);
+ const sleepMap=sleepMapOf(healthData,csv);
+ const rows=dates.map(d=>{
+  const r=daily[d]||{steps:0,kcal:0,exMin:0,hr:null};
+  const s=sleepMap[d]||null;
+  return {date:d,steps:Number(r.steps)||0,kcal:Number(r.kcal)||0,exMin:Number(r.exMin)||0,hr:r.hr??null,sleepMin:s?s.total:0,sleepObj:s};
+ });
+ const stepDays=rows.filter(r=>r.steps>0).length;
+ const dataDays=rows.filter(r=>r.steps>0||r.kcal>0||r.exMin>0).length;
+ const goalDays=rows.filter(r=>r.steps>=stepGoal).length;
+ const goalRate=Math.round(goalDays/Math.max(1,period)*100);
+ const totalSteps=rows.reduce((a,r)=>a+r.steps,0);
+ const avgSteps=stepDays?Math.round(totalSteps/stepDays):0;
+ const kcalDays=rows.filter(r=>r.kcal>0).length;
+ const avgKcal=kcalDays?Math.round(rows.reduce((a,r)=>a+r.kcal,0)/kcalDays):0;
+ const exDays=rows.filter(r=>r.exMin>0).length;
+ const avgEx=exDays?Math.round(rows.reduce((a,r)=>a+r.exMin,0)/exDays):0;
+
+ const last7=Array.from({length:7},(_,i)=>daily[addDays(todayStr,-(6-i))]||{steps:0,kcal:0,exMin:0,hr:null});
+ const prev7=Array.from({length:7},(_,i)=>daily[addDays(todayStr,-(13-i))]||{steps:0,kcal:0,exMin:0,hr:null});
+ const sleep7Vals=Array.from({length:7},(_,i)=>sleepMap[addDays(todayStr,-(6-i))]).filter(s=>s&&s.total>0);
+ const hr7Vals=last7.map(r=>r.hr).filter(v=>v!=null&&v>0&&v<200);
+ const hrBaseVals=prev7.map(r=>r.hr).filter(v=>v!=null&&v>0&&v<200);
+ const ex7Vals=last7.map(r=>r.exMin).filter(v=>v>0);
+ const avgSleep7=sleep7Vals.length?meanOf(sleep7Vals.map(s=>s.total)):null;
+ const avgHr7=hr7Vals.length?meanOf(hr7Vals):null;
+ const baseHr=hrBaseVals.length?meanOf(hrBaseVals):null;
+ const avgEx7=ex7Vals.length?meanOf(ex7Vals):null;
+ const sleep7Origins=[...new Set(sleep7Vals.map(s=>s.origin||'other'))];
+ const sleepSrc=sleep7Vals.length?sleep7Origins.map(o=>originLabel(o)).join(' · '):'';
+ let level='nodata';const reasons=[];
+ if(avgSleep7!=null)reasons.push(`최근 7일 평균 수면 ${fmtHours(avgSleep7)}${avgSleep7>=420?' (충분)':avgSleep7<360?' (6시간 미만)':' (7시간 미만)'}`);
+ if(avgHr7!=null)reasons.push(`평균 심박 ${Math.round(avgHr7)}bpm${baseHr!=null?` (직전 7일 ${Math.round(baseHr)}bpm)`:''}`);
+ if(avgEx7!=null)reasons.push(`운동한 날 ${ex7Vals.length}일 · 평균 ${Math.round(avgEx7)}분`);
+ if(avgSleep7!=null||avgHr7!=null||avgEx7!=null){
+  const lowSleep=avgSleep7!=null&&avgSleep7<360;
+  const midSleep=avgSleep7!=null&&avgSleep7>=360&&avgSleep7<420;
+  const hrUp=avgHr7!=null&&baseHr!=null&&avgHr7>=baseHr+6;
+  const hrHigh=avgHr7!=null&&avgHr7>=85;
+  const heavy=avgEx7!=null&&(avgEx7>=90||(ex7Vals.length>=6&&avgEx7>=70));
+  if(lowSleep||hrUp||hrHigh||(heavy&&(midSleep||avgSleep7==null)))level='rest';
+  else if((avgSleep7==null||avgSleep7>=420)&&!hrUp&&!hrHigh&&!heavy&&(avgEx7!=null||hr7Vals.length>0))level='up';
+  else level='keep';
+ }
+ const levelMeta={
+  up:{lbl:'증량 추천',cls:'bg-emerald-50 border-emerald-300 text-emerald-800',badge:'bg-emerald-600 text-white',tip:'회복 양호 — 상체 +2.5kg / 하체 +5kg 증량 시도 OK'},
+  keep:{lbl:'유지',cls:'bg-sky-50 border-sky-300 text-sky-900',badge:'bg-sky-600 text-white',tip:'현재 중량·볼륨 유지 — 자세와 반복수 완성도에 집중'},
+  rest:{lbl:'강도 조절',cls:'bg-rose-50 border-rose-300 text-rose-800',badge:'bg-rose-600 text-white',tip:'수면·피로 신호 — 중량 동결 또는 세트·시간 10~20% 축소'},
+  nodata:{lbl:'데이터 부족',cls:'bg-zinc-50 border-zinc-300 text-zinc-700',badge:'bg-zinc-500 text-white',tip:'삼성헬스 동기화 또는 CSV 업로드 후 회복 가이드가 표시돼요'}
+ }[level];
+
+ const maxSteps=Math.max(stepGoal,...rows.map(r=>r.steps),1000);
+ const maxKcal=Math.max(1000,...rows.map(r=>r.kcal));
+ const maxEx=Math.max(60,...rows.map(r=>r.exMin));
+ const maxSleep=Math.max(480,...rows.map(r=>r.sleepMin));
+ const metricConf={
+  steps:{label:'걸음수',unit:'보',max:maxSteps,color:'bg-sky-400'},
+  kcal:{label:'칼로리',unit:'kcal',max:maxKcal,color:'bg-orange-400'},
+  exMin:{label:'운동시간',unit:'분',max:maxEx,color:'bg-violet-400'}
+ }[metric];
+
+ const sleepRows=rows.filter(r=>r.sleepMin>0);
+ const periodSleepAvg=sleepRows.length?Math.round(sleepRows.reduce((a,r)=>a+r.sleepMin,0)/sleepRows.length):0;
+ const sleepStageAvg={
+  deep:Math.round(meanOf(sleepRows.map(r=>(r.sleepObj?.deep)||0))||0),
+  rem:Math.round(meanOf(sleepRows.map(r=>(r.sleepObj?.rem)||0))||0),
+  light:Math.round(meanOf(sleepRows.map(r=>(r.sleepObj?.light)||0))||0),
+  awake:Math.round(meanOf(sleepRows.map(r=>(r.sleepObj?.awake)||0))||0)
+ };
+ const sleepPick=sleepRows.find(r=>r.date===sleepSel)||sleepRows[sleepRows.length-1]||null;
+ const sleepOriginDays=['samsung','google','other'].map(o=>[o,sleepRows.filter(r=>(r.sleepObj?.origin||'other')===o).length]).filter(x=>x[1]>0);
+
+ const exSessions=(healthData?.recent_exercises||[]).filter(r=>{const d=String(r.date||'').slice(0,10);return d>=dates[0]&&d<=todayStr});
+ const exAgg={};
+ exSessions.forEach(r=>{const lbl=exLabelOf(r);exAgg[lbl]=(exAgg[lbl]||0)+(Number(r.duration_min)||0)});
+ const exSorted=Object.entries(exAgg).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
+ const exTotal=exSorted.reduce((a,[,v])=>a+v,0);
+ const exShare=exSorted.slice(0,6);
+ const exRest=exSorted.slice(6).reduce((a,[,v])=>a+v,0);
+ if(exRest>0)exShare.push(['기타',exRest]);
+ const exColors=['bg-sky-500','bg-orange-500','bg-violet-500','bg-emerald-500','bg-amber-500','bg-rose-400','bg-zinc-400'];
+
+ const saveStepGoal=v=>{const g=Math.max(1000,Math.min(50000,Math.round(Number(v)||DEFAULT_STEP_GOAL)));setStepGoal(g);try{localStorage.setItem(STEP_GOAL_KEY,String(g))}catch(e){}};
+ const applyFiles=async(files)=>{
+  const list=Array.from(files||[]);
+  if(!list.length)return;
+  setCsvBusy(true);setCsvErr(false);setCsvMsg('');
+  const next={steps:{...csv.steps},sleep:{...csv.sleep},exercise:{...csv.exercise},files:[...(csv.files||[])]};
+  const notes=[];let fail=0;
+  for(const f of list){
+   try{
+    const text=await readFileText(f);
+    const res=parseHealthCsv(text,f.name);
+    const ns=Object.keys(res.steps).length,nl=Object.keys(res.sleep).length,ne=Object.keys(res.exercise).length;
+    if(!ns&&!nl&&!ne){fail++;notes.push(`${f.name}: 걸음수/수면/운동 데이터를 찾지 못했어요`);continue}
+    if(ns){Object.entries(res.steps).forEach(([d,v])=>{next.steps[d]=Math.max(next.steps[d]||0,v)});notes.push(`${f.name}: 걸음수 ${ns}일`)}
+    if(nl){const fv=Object.values(res.sleep)[0];const rk=o=>o==='samsung'?1:o==='google'?2:3;Object.entries(res.sleep).forEach(([d,v])=>{const pv=next.sleep[d];if(!pv||rk(v.origin)<=rk(pv.origin))next.sleep[d]={...v,file:f.name}});notes.push(`${f.name}: 수면 ${nl}일(${originLabel(fv?.origin||'other')})`)}
+    if(ne){Object.entries(res.exercise).forEach(([d,v])=>{next.exercise[d]=Math.max(next.exercise[d]||0,v)});notes.push(`${f.name}: 운동 ${ne}일`)}
+    if(!next.files.includes(f.name))next.files.push(f.name);
+   }catch(err){fail++;notes.push(`${f.name}: ${err.message||'읽기 실패'}`)}
+  }
+  setCsv(next);
+  try{localStorage.setItem(CSV_KEY,JSON.stringify(next))}catch(e){}
+  setCsvErr(fail>0);
+  setCsvMsg(notes.join(' · '));
+  setCsvBusy(false);
+ };
+ const clearCsv=()=>{setCsv({steps:{},sleep:{},exercise:{},files:[]});try{localStorage.removeItem(CSV_KEY)}catch(e){}setCsvMsg('CSV 오버레이를 지웠어요.');setCsvErr(false)};
+
+ const splitDef=OVERLOAD_SPLITS[ov.split]||OVERLOAD_SPLITS.back2;
+ const latestW=[...(data?.inbody||[])].sort((a,b)=>b.date.localeCompare(a.date))[0]?.w;
+ const bodyW=Number(data?.bodyWeight?.[todayStr]??latestW??65)||65;
+ const baseW=item=>{const v=Number(ov.weights?.[item.n]);return v>0?v:(DEFAULT_BASE_W[item.n]??(item.r==='lower'?40:20))};
+ const effLoad=(item,w)=>item.assist?Math.max(0,Math.round((bodyW-w)*10)/10):w;
+ const uniqItems=[];const seenW=new Set();
+ splitDef.days.forEach(day=>day.items.forEach(it=>{if(!seenW.has(it.n)){seenW.add(it.n);uniqItems.push(it)}}));
+ const weeklyVols=WEEK_INFO.map(wi=>{
+  let vol=0;
+  splitDef.days.forEach(day=>day.items.forEach(it=>{const p=progFor(wi.n,it,baseW(it));vol+=effLoad(it,p.w)*p.reps*p.sets}));
+  return Math.round(vol);
+ });
+ const maxVol=Math.max(...weeklyVols,1);
+ const ckey=(wk,dayId,idx)=>`w${wk}|${ov.split}|${dayId}|${idx}`;
+ const toggleCheck=k=>setOvPatch(c=>{if(c.checks[k])delete c.checks[k];else c.checks[k]=true});
+
+ return <div className="space-y-3">
+  <div className="grid grid-cols-2 gap-1 bg-zinc-100 p-1 rounded-xl">
+   <button className={'py-2 rounded-lg text-xs font-bold transition '+(sub==='health'?'bg-white text-orange-600 shadow-sm border border-orange-200':'text-zinc-500')} onClick={()=>setSub('health')}>삼성헬스 분석</button>
+   <button className={'py-2 rounded-lg text-xs font-bold transition '+(sub==='road'?'bg-white text-orange-600 shadow-sm border border-orange-200':'text-zinc-500')} onClick={()=>setSub('road')}>5주 과부하 로드맵</button>
+  </div>
+
+  {sub==='health'?<>
+   <div className="card space-y-3">
+    <div className="flex justify-between items-start gap-2">
+     <div>
+      <h2 className="font-bold text-base text-zinc-900">삼성헬스 분석 대시보드</h2>
+      <p className="text-[11px] text-zinc-500 mt-0.5">최근 {period}일 · {dates[0]} ~ {todayStr}</p>
+     </div>
+     <button className="btn !min-h-[28px] !px-2 text-xs" disabled={healthBusy} onClick={onRefreshHealth}><Icon n="RefreshCw" s={13}/>{healthBusy?'동기화...':'새로고침'}</button>
+    </div>
+    {healthErr&&<p className="text-[11px] text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5">연동 오류: {healthErr}</p>}
+    {!healthData&&<p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">삼성헬스 데이터가 아직 없어요. 새로고침을 누르거나 아래 CSV를 업로드해 보세요.</p>}
+    <div className="grid grid-cols-3 gap-1">
+     {[7,14,30].map(p=><button key={p} className={'btn text-xs '+(period===p?'on':'')} onClick={()=>setPeriod(p)}>{p}일</button>)}
+    </div>
+    <div className="subcard space-y-2">
+     <div className="flex justify-between items-center gap-2">
+      <span className="text-xs font-bold text-zinc-700">일일 목표 걸음수</span>
+      <div className="flex items-center gap-1">
+       <input type="number" step="500" className="w-24 text-xs font-bold text-right" value={stepGoal} onChange={e=>saveStepGoal(e.target.value)}/>
+       <span className="text-xs text-zinc-500">보</span>
+      </div>
+     </div>
+     <div className="flex flex-wrap gap-1">
+      {[6000,8000,10000,12000].map(g=><button key={g} className={'chip '+(stepGoal===g?'chip-on':'')} onClick={()=>saveStepGoal(g)}>{g.toLocaleString()}보</button>)}
+     </div>
+    </div>
+    <div className="grid grid-cols-2 gap-2">
+     <div className="subcard"><div className="text-[11px] text-zinc-500">목표 달성일</div><div className="text-xl font-bold text-emerald-600">{goalDays}<span className="text-sm text-zinc-400 font-normal"> / {period}일</span></div><div className="text-[11px] text-zinc-500">달성률 {goalRate}% · 기록일 {dataDays}일</div></div>
+     <div className="subcard"><div className="text-[11px] text-zinc-500">기간 총 걸음수</div><div className="text-xl font-bold text-sky-600">{totalSteps.toLocaleString()}</div><div className="text-[11px] text-zinc-500">걸음 기록일 평균 {avgSteps.toLocaleString()}보</div></div>
+     <div className="subcard"><div className="text-[11px] text-zinc-500">활동 칼로리</div><div className="text-xl font-bold text-orange-600">{avgKcal.toLocaleString()}<span className="text-xs"> kcal/일</span></div><div className="text-[11px] text-zinc-500">기록일 {kcalDays}일 평균</div></div>
+     <div className="subcard"><div className="text-[11px] text-zinc-500">운동 시간</div><div className="text-xl font-bold text-violet-600">{avgEx}<span className="text-xs"> 분/일</span></div><div className="text-[11px] text-zinc-500">기록일 {exDays}일 평균</div></div>
+    </div>
+   </div>
+
+   <div className={'card space-y-2 border '+levelMeta.cls}>
+    <div className="flex justify-between items-center gap-2">
+     <h3 className="font-bold text-sm">회복 상태 가이드 <span className="text-[10px] font-normal opacity-70">(최근 7일)</span></h3>
+     <span className={'text-xs font-bold px-2.5 py-1 rounded-full whitespace-nowrap '+levelMeta.badge}>{levelMeta.lbl}</span>
+    </div>
+    <p className="text-xs font-medium">{levelMeta.tip}</p>
+    <ul className="space-y-0.5 text-[11px]">
+     {reasons.map((r,i)=><li key={i}>· {r}</li>)}
+     {reasons.length===0&&<li>최근 7일 심박·활동량·수면 데이터가 아직 없어요.</li>}
+    </ul>
+    {sleepSrc?<p className="text-[10px] opacity-70">수면 데이터 출처: {sleepSrc}</p>:<p className="text-[10px] opacity-70">수면 데이터 없음 — 심박·활동량 기준 가이드 (삼성헬스 sleep_summary 우선, 없으면 구글 네스트 보조 데이터 적용)</p>}
+   </div>
+
+   <div className="card space-y-2.5">
+    <div className="flex justify-between items-center">
+     <h3 className="font-bold text-sm text-zinc-900">일별 추이</h3>
+     <span className="text-[11px] text-zinc-500">{metricConf.label} · {period}일</span>
+    </div>
+    <div className="grid grid-cols-3 gap-1">
+     {[['steps','걸음수'],['kcal','칼로리'],['exMin','운동시간']].map(([k,t])=><button key={k} className={'btn text-xs '+(metric===k?'on':'')} onClick={()=>setMetric(k)}>{t}</button>)}
+    </div>
+    <div className="flex items-end gap-[2px] h-28">
+     {rows.map((r,i)=>{
+      const v=metric==='steps'?r.steps:metric==='kcal'?r.kcal:r.exMin;
+      const pct=v>0?Math.max(4,Math.round(v/metricConf.max*100)):0;
+      const col=metric==='steps'?(r.steps>=stepGoal?'bg-emerald-500':'bg-sky-400'):metricConf.color;
+      const showLbl=period<=14||i===0||i===rows.length-1||i%5===0;
+      const showVal=v>0&&(period<=7||v>=metricConf.max*0.6);
+      return <div key={r.date} className="flex-1 min-w-0 h-full flex flex-col justify-end items-center">
+       <span className="text-[8px] text-zinc-500 leading-none mb-0.5 h-2.5">{showVal?(metric==='steps'?Math.round(v/1000)+'k':Math.round(v)):''}</span>
+       <div className={'w-full rounded-t-sm '+(v>0?col:'bg-zinc-100')} style={{height:`${pct}%`,minHeight:v>0?'3px':'0'}}/>
+       <span className={'text-[8px] leading-none mt-0.5 '+(showLbl?'text-zinc-400':'text-transparent')}>{fmtShortMD(r.date)}</span>
+      </div>;
+     })}
+    </div>
+    <p className="text-[10px] text-zinc-500">{metric==='steps'?`초록 = ${stepGoal.toLocaleString()}보 달성 · 막대 최대 ${maxSteps.toLocaleString()}보 기준`:`막대 최대 ${metricConf.max.toLocaleString()}${metricConf.unit} 기준`}{csv.files.length>0?' · CSV 오버레이 반영':''}</p>
+   </div>
+
+   <div className="card space-y-2.5">
+    <div className="flex justify-between items-center gap-2">
+     <h3 className="font-bold text-sm text-zinc-900 flex items-center gap-1.5"><Icon n="Moon" s={14}/>수면 분석 <span className="text-[10px] font-normal text-zinc-500">(최근 {period}일)</span></h3>
+     <span className="text-[11px] text-zinc-500 whitespace-nowrap">{avgSleep7!=null?`7일 평균 ${fmtHours(avgSleep7)}`:'데이터 없음'}</span>
+    </div>
+    {sleepRows.length>0?<>
+     <div className="flex items-end gap-[2px] h-24">
+      {rows.map((r,i)=>{
+       const s=r.sleepObj;
+       const tot=r.sleepMin;
+       const pct=tot>0?Math.max(4,Math.round(tot/maxSleep*100)):0;
+       const stages=s?((s.deep||0)+(s.rem||0)+(s.light||0)+(s.awake||0)):0;
+       const showLbl=period<=14||i===0||i===rows.length-1||i%5===0;
+       const isPick=sleepPick&&r.date===sleepPick.date;
+       const isGoogle=tot>0&&s&&s.origin==='google';
+       const stageColors={light:'bg-indigo-300',deep:'bg-indigo-700',rem:'bg-indigo-500',awake:'bg-rose-300'};
+       return <button key={r.date} type="button" onClick={()=>tot>0&&setSleepSel(r.date)} className={'flex-1 min-w-0 h-full flex flex-col justify-end items-center rounded '+(isPick?'bg-zinc-100':isGoogle?'bg-amber-50/70':'')}>
+        <div className="w-full rounded-t-sm flex flex-col-reverse overflow-hidden" style={{height:`${pct}%`,minHeight:tot>0?'3px':'0'}}>
+         {tot>0&&(stages>0?['light','deep','rem','awake'].filter(k=>s[k]>0).map(k=><div key={k} style={{height:`${(s[k]/tot)*100}%`}} className={stageColors[k]}/>):(<div className="w-full h-full bg-indigo-400"/>))}
+        </div>
+        <span className={'text-[8px] leading-none mt-0.5 '+(showLbl?'text-zinc-400':'text-transparent')}>{fmtShortMD(r.date)}</span>
+       </button>;
+      })}
+     </div>
+     <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-zinc-600">
+      <span><b className="inline-block w-2 h-2 rounded-sm bg-indigo-700 align-middle"/> 깊은 잠 {sleepStageAvg.deep>0?fmtHours(sleepStageAvg.deep):'-'}</span>
+      <span><b className="inline-block w-2 h-2 rounded-sm bg-indigo-500 align-middle"/> 렘 {sleepStageAvg.rem>0?fmtHours(sleepStageAvg.rem):'-'}</span>
+      <span><b className="inline-block w-2 h-2 rounded-sm bg-indigo-300 align-middle"/> 얕은 잠 {sleepStageAvg.light>0?fmtHours(sleepStageAvg.light):'-'}</span>
+      <span><b className="inline-block w-2 h-2 rounded-sm bg-rose-300 align-middle"/> 깨어남 {sleepStageAvg.awake>0?fmtHours(sleepStageAvg.awake):'-'}</span>
+     </div>
+     {sleepPick&&<div className="subcard flex flex-wrap items-center justify-between gap-1 text-[11px]">
+      <span className="font-bold text-zinc-800">{fmtMD(sleepPick.date)} · {fmtHours(sleepPick.sleepMin)}{((sleepPick.sleepObj?.deep||0)+(sleepPick.sleepObj?.rem||0)+(sleepPick.sleepObj?.light||0))>0?` (깊은 ${fmtHours(sleepPick.sleepObj.deep||0)} · 렘 ${fmtHours(sleepPick.sleepObj.rem||0)} · 얕은 ${fmtHours(sleepPick.sleepObj.light||0)}${(sleepPick.sleepObj?.awake||0)>0?` · 깨어남 ${fmtHours(sleepPick.sleepObj.awake)}`:''})`:''}</span>
+      <span className={'px-2 py-0.5 rounded-full border font-bold whitespace-nowrap '+(sleepPick.sleepObj?.origin==='google'?'bg-amber-50 border-amber-200 text-amber-700':sleepPick.sleepObj?.origin==='samsung'?'bg-indigo-50 border-indigo-200 text-indigo-700':'bg-zinc-50 border-zinc-200 text-zinc-600')}>{originLabel(sleepPick.sleepObj?.origin||'other')}</span>
+     </div>}
+     <p className="text-[10px] text-zinc-500">기간 평균 총 수면 <b className="text-zinc-800">{fmtHours(periodSleepAvg)}</b> · 수면 기록 {sleepRows.length}일{sleepOriginDays.length>0?` (${sleepOriginDays.map(x=>`${originLabel(x[0])} ${x[1]}일`).join(' · ')})`:''}{(sleepStageAvg.deep+sleepStageAvg.rem+sleepStageAvg.light+sleepStageAvg.awake)===0?' · 수면 단계 없음(총 시간만 표시)':''}</p>
+     <p className="text-[10px] text-zinc-400">출처 우선순위: 삼성헬스 &gt; 구글 네스트(보조) — 삼성헬스 기록이 없는 날만 구글 데이터를 사용해요. 막대를 누르면 그날 출처가 표시돼요.</p>
+    </>:(<p className="text-xs text-zinc-400 bg-zinc-50 border border-dashed border-zinc-200 rounded-xl py-2.5 text-center">수면 데이터가 없어요. 삼성헬스 sleep_summary(삼성헬스 우선 · 구글 네스트 보조) 동기화 또는 수면 CSV 업로드 시 여기에 표시돼요.</p>)}
+   </div>
+
+   <div className="card space-y-2.5">
+    <div className="flex justify-between items-center">
+     <h3 className="font-bold text-sm text-zinc-900">종목별 운동 시간 비중</h3>
+     <span className="text-[11px] text-zinc-500">{period}일 · 세션 {exSessions.length}건</span>
+    </div>
+    {exShare.length>0?<div className="space-y-1.5">
+     {exShare.map(([lbl,v],i)=>{
+      const pct=exTotal>0?Math.round(v/exTotal*100):0;
+      return <div key={lbl} className="space-y-0.5">
+       <div className="flex justify-between text-xs gap-2"><span className="text-zinc-700 truncate">{lbl}</span><span className="text-zinc-500 whitespace-nowrap">{Math.round(v)}분 · {pct}%</span></div>
+       <div className="h-2 bg-zinc-100 rounded-full overflow-hidden"><div className={'h-2 rounded-full '+exColors[Math.min(i,exColors.length-1)]} style={{width:Math.max(2,pct)+'%'}}/></div>
+      </div>;
+     })}
+     <p className="text-[10px] text-zinc-500">총 {Math.round(exTotal)}분 · recent_exercises 기준{Object.keys(csv.exercise||{}).length>0?' (CSV 운동시간은 일별 추이에 별도 반영)':''}</p>
+    </div>:(<p className="text-xs text-zinc-400 bg-zinc-50 border border-dashed border-zinc-200 rounded-xl py-2.5 text-center">최근 {period}일 삼성헬스 운동 세션 데이터가 없어요.</p>)}
+   </div>
+
+   <div className="card space-y-2.5">
+    <div className="flex justify-between items-center">
+     <h3 className="font-bold text-sm text-zinc-900">로컬 CSV 업로드</h3>
+     {csv.files.length>0&&<button className="btn !min-h-[26px] !px-2 text-[11px]" onClick={clearCsv}>지우기</button>}
+    </div>
+    <div onDragOver={e=>{e.preventDefault();setDrag(true)}} onDragLeave={()=>setDrag(false)} onDrop={e=>{e.preventDefault();setDrag(false);applyFiles(e.dataTransfer?.files)}}
+     className={'rounded-xl border-2 border-dashed p-3 text-center text-xs space-y-1.5 '+(drag?'border-orange-400 bg-orange-50':'border-zinc-200 bg-zinc-50')}>
+     <p className="text-zinc-600">삼성헬스 내보내기 CSV(걸음수·운동·수면)를 여기에 끌어다 놓거나</p>
+     <input ref={fileRef} type="file" multiple accept=".csv,text/csv" className="hidden" onChange={e=>{applyFiles(e.target.files);e.target.value=''}}/>
+     <button className="btn on text-xs" disabled={csvBusy} onClick={()=>fileRef.current?.click()}><Icon n="Upload" s={13}/>{csvBusy?'읽는 중...':'CSV 파일 선택'}</button>
+     <p className="text-[10px] text-zinc-400">파일은 이 기기 브라우저 안에서만 파싱되며 외부로 전송되지 않아요. 기존 삼성헬스 데이터는 덮어쓰지 않고 비어 있는 날짜만 채워요.</p>
+    </div>
+    {csvMsg&&<p className={'text-[11px] rounded-lg px-2.5 py-1.5 border '+(csvErr?'text-rose-700 bg-rose-50 border-rose-200':'text-emerald-700 bg-emerald-50 border-emerald-200')}>{csvMsg}</p>}
+    {csv.files.length>0&&<p className="text-[11px] text-zinc-500">반영된 CSV: {csv.files.join(', ')}</p>}
+   </div>
+  </>:<>
+   <div className="card space-y-2.5">
+    <div className="flex justify-between items-center gap-2">
+     <h2 className="font-bold text-base text-zinc-900">5주 점진적 과부하 로드맵</h2>
+     <span className="text-[10px] font-bold text-orange-600 bg-orange-50 border border-orange-200 rounded-full px-2 py-0.5 whitespace-nowrap">이중 진행법</span>
+    </div>
+    <p className="text-[11px] text-zinc-500">1~2주차 반복수 상승 → 3~4주차 중량 증량(상체 +2.5kg / 하체 +5kg) → 5주차 디로딩(중량 80% · 세트 1개 축소)</p>
+    <p className="text-[11px] text-orange-700">루틴 탭의 ‘등 중심 2분할’ 프리셋(A·B)과 같은 종목 구성이에요. 체크리스트·기준 중량은 이 기기에 자동 저장됩니다.</p>
+    <div className="space-y-1">
+     <span className="text-xs font-bold text-zinc-700">분할 선택</span>
+     <div className="grid grid-cols-1 gap-1">
+      {Object.entries(OVERLOAD_SPLITS).map(([k,s])=><button key={k} className={'btn text-xs justify-start '+(ov.split===k?'on':'')} onClick={()=>setOvPatch(c=>{c.split=k})}>{s.label}</button>)}
+     </div>
+    </div>
+    <div className="subcard space-y-1">
+     <button className="w-full flex justify-between items-center text-xs font-bold text-zinc-800" onClick={()=>setWOpen(!wOpen)}><span>1주차 기준 중량 입력 (kg)</span><span className="text-[11px] text-zinc-500 font-normal">{wOpen?'접기 ▲':'펼치기 ▼'}</span></button>
+     {wOpen&&<div className="grid grid-cols-2 gap-1.5 text-xs pt-1">
+      {uniqItems.map(it=><label key={it.n} className="space-y-0.5 block">
+       <span className="text-[10px] text-zinc-600 block truncate">{it.n}</span>
+       <div className="flex items-center gap-1">
+        <input type="number" step="2.5" min="0" className="w-full font-bold text-xs" value={baseW(it)} onChange={e=>setOvPatch(c=>{c.weights[it.n]=Math.max(0,Number(e.target.value)||0)})}/>
+        <span className={'text-[9px] font-bold whitespace-nowrap '+(it.r==='lower'?'text-violet-600':'text-orange-600')}>{it.r==='lower'?'하체':'상체'}</span>
+       </div>
+      </label>)}
+     </div>}
+    </div>
+   </div>
+
+   <div className="card space-y-2.5">
+    <h3 className="font-bold text-sm text-zinc-900">주차별 총 볼륨 (kg)</h3>
+    <div className="flex items-end gap-1.5 h-32">
+     {WEEK_INFO.map((wi,idx)=>{
+      const vol=weeklyVols[idx];
+      const pct=Math.max(6,Math.round(vol/maxVol*100));
+      return <button key={wi.n} onClick={()=>setWeek(wi.n)} className="flex-1 h-full flex flex-col justify-end items-center gap-1">
+       <span className={'text-[9px] '+(week===wi.n?'text-orange-600 font-bold':'text-zinc-500')}>{(vol/1000).toFixed(1)}t</span>
+       <div className={'w-full rounded-t-md transition '+(week===wi.n?'ring-2 ring-orange-400 ':'')+(wi.n===5?'bg-emerald-300':'bg-orange-400')} style={{height:`${pct}%`}}/>
+       <span className={'text-[10px] '+(week===wi.n?'text-orange-600 font-bold':'text-zinc-500')}>{wi.n}주</span>
+      </button>;
+     })}
+    </div>
+    <p className="text-[11px] text-zinc-500">5주차는 디로딩이라 볼륨이 낮아지는 게 정상이에요. {splitDef.label} · {uniqItems.length}종목 합산 · 체크리스트와 기준 중량은 자동 저장돼요</p>
+   </div>
+
+   <div className="card space-y-2.5">
+    <div className="grid grid-cols-5 gap-1">
+     {WEEK_INFO.map(wi=><button key={wi.n} className={'btn flex-col text-[10px] !px-1 !py-1.5 '+(week===wi.n?'on':'')} onClick={()=>setWeek(wi.n)}><b className="text-xs">{wi.n}주</b><span className={'text-[9px] leading-tight '+(week===wi.n?'text-orange-50':'text-zinc-500')}>{wi.title}</span></button>)}
+    </div>
+    <p className="text-xs text-zinc-700 bg-orange-50 border border-orange-200 rounded-lg px-2.5 py-1.5">{(splitDef.weekDesc&&splitDef.weekDesc[week-1])||WEEK_INFO[week-1].desc}</p>
+    {splitDef.days.map(day=>{
+     const doneCount=day.items.filter((it,idx)=>ov.checks[ckey(week,day.id,idx)]).length;
+     return <div key={day.id+ov.split} className="subcard space-y-1.5">
+      <div className="flex justify-between items-center">
+       <h4 className="text-xs font-bold text-zinc-900">{day.title}</h4>
+       <span className="text-[10px] text-zinc-500">{doneCount}/{day.items.length} 완료</span>
+      </div>
+      {day.cardio&&<p className="text-[10px] text-sky-700">마무리 유산소: {day.cardio}</p>}
+      {day.items.map((it,idx)=>{
+       const p=progFor(week,it,baseW(it));
+       const k=ckey(week,day.id,idx);
+       const done=!!ov.checks[k];
+       return <label key={it.n} className={'flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 border cursor-pointer '+(done?'bg-emerald-50 border-emerald-200':'bg-white border-zinc-200')}>
+        <span className="min-w-0">
+         <span className={'block text-xs font-medium truncate '+(done?'text-emerald-800 line-through':'text-zinc-800')}>{it.n}</span>
+         <span className="block text-[11px] text-zinc-500"><b className="text-zinc-900">{it.assist?'보조 ':''}{p.w}kg</b>{it.assist&&<span> (실부하 {effLoad(it,p.w)}kg)</span>} × {p.reps}회 × {p.sets}세트 <span className={'ml-1 font-bold '+(it.r==='lower'?'text-violet-600':'text-orange-600')}>{it.part||(it.r==='lower'?'하체':'상체')}</span></span>
+        </span>
+        <input type="checkbox" checked={done} onChange={()=>toggleCheck(k)}/>
+       </label>;
+      })}
+     </div>;
+    })}
+   </div>
+  </>}
+ </div>;
+}
+
 function App(){
  const [data,setData]=useState(load),[tab,setTab]=useState(0),[timer,setTimer]=useState(null),[now,setNow]=useState(Date.now());
  const [panel,setPanel]=useState(null),[text,setText]=useState(''),[msg,setMsg]=useState('');
@@ -1266,10 +2042,11 @@ function App(){
   {tab===0?<StampHome data={data} up={up} healthData={healthData} healthBusy={healthBusy} healthErr={healthErr} onRefreshHealth={()=>fetchHealthSummary()}/>
    :tab===1?<Workout data={data} up={up} startTimer={startTimer} onAfterRecord={()=>{if(autoSync&&driveToken)saveToDrive(true)}} healthData={healthData}/>
    :tab===2?<Diet data={data} up={up} onOpenGoals={openGoals}/>
-   :<Body data={data} up={up} onOpenGoals={openGoals}/>}
+   :tab===3?<Body data={data} up={up} onOpenGoals={openGoals}/>
+   :<Analytics data={data} healthData={healthData} healthBusy={healthBusy} healthErr={healthErr} onRefreshHealth={()=>fetchHealthSummary()}/>}
 
-  <nav className="fixed bottom-0 inset-x-0 bg-white border-t border-zinc-200 grid grid-cols-4 z-20" style={{paddingBottom:'env(safe-area-inset-bottom,0px)'}}>
-   {[['Award','스탬프'],['Dumbbell','루틴'],['Utensils','식단'],['Activity','인바디']].map(([n,t],i)=>(
+  <nav className="fixed bottom-0 inset-x-0 bg-white border-t border-zinc-200 grid grid-cols-5 z-20" style={{paddingBottom:'env(safe-area-inset-bottom,0px)'}}>
+   {[['Award','스탬프'],['Dumbbell','루틴'],['Utensils','식단'],['Activity','인바디'],['BarChart3','분석']].map(([n,t],i)=>(
     <button key={t} onClick={()=>{setTab(i);scrollTo(0,0)}} className={'py-2 flex flex-col items-center text-[11px] '+(tab===i?'text-orange-500 font-bold':'text-zinc-500')}>
      <Icon n={n} s={20}/>{t}
     </button>
