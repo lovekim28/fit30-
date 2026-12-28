@@ -44,7 +44,7 @@ const G_AUTO_KEY='fit30pro_gauto';
 const G_LAST_KEY='fit30pro_glast';
 const G_FILE_KEY='fit30pro_gfileid';
 const HEALTH_URL_KEY='fit30pro_health_url';
-const DEFAULT_HEALTH_URL='https://script.google.com/macros/s/AKfycbzdgi6VYRuPT3kUaqaC6IcVAr__oyb5rzY0QB3KW2So2lppoc5R9yv3d8Px2wXCWYBu/exec';
+const DEFAULT_HEALTH_URL='https://script.google.com/macros/s/AKfycbzkvOLTzhsPNqnaYVVLkXp5_v9PWI8z1LLV_ngDOQBwEjX6rJhI_bP25A31no9RkjVZ/exec';
 const DRIVE_FILE_NAME='fit30pro_backup.json';
 const DRIVE_SCOPE='https://www.googleapis.com/auth/drive.file openid email';
 const DEFAULT_CLIENT_ID='379754654913-m4ev0ife123qks7s4k3286mmg5dhua16.apps.googleusercontent.com';
@@ -116,8 +116,24 @@ const seed=()=>({
 });
 
 const valid=d=>d&&Array.isArray(d.days)&&d.days.length>0&&d.days.every(x=>Array.isArray(x.ex))&&Array.isArray(d.foods)&&Array.isArray(d.shots)&&Array.isArray(d.inbody)&&d.water&&d.checks&&d.redAdj;
+const dedupeHistory=list=>{
+ const seen=new Set();
+ const out=[];
+ for(const x of (Array.isArray(list)?list:[])){
+  if(!x)continue;
+  const sig=x.source==='stamp'
+   ?`stamp|${x.date}|${x.title}|${x.vol||0}|${x.durationMin||0}|${JSON.stringify(x.detail||[])}`
+   :(x.source==='samsung_health'
+    ?`sh|${x.healthId||''}|${x.date}|${x.title}|${x.durationMin||0}`
+    :`other|${x.id||Math.random()}`);
+  if(seen.has(sig))continue;
+  seen.add(sig);
+  out.push(x);
+ }
+ return out;
+};
 const normalize=d=>{
- d.history=Array.isArray(d.history)?d.history:[];
+ d.history=dedupeHistory(d.history);
  d.goals={...DEFAULT_GOALS,...(d.goals||{})};
  d.quickFoods=Array.isArray(d.quickFoods)?d.quickFoods:DEFAULT_QUICK.map(x=>({...x}));
  d.suppItems=Array.isArray(d.suppItems)?d.suppItems:DEFAULT_SUPPS.map(x=>({...x}));
@@ -235,7 +251,12 @@ function StampHome({data,up,healthData,healthBusy,healthErr,onRefreshHealth}){
   const entry=meta.type==='cardio'
    ?{id:uid(),date:sel,title,vol:0,durationMin:Number(inp.min||0),kcal:estKcal,source:'stamp',ex:[title]}
    :{id:uid(),date:sel,title,vol:calcVol,kcal:estKcal,source:'stamp',ex:[title],detail:[{name:title,assist:meta.type==='assist',sets:Array.from({length:Math.max(1,Number(inp.s||1))},()=>({w:Number(inp.w||0),r:Number(inp.r||0)}))}]};
-  up(d=>{d.history=[entry,...(d.history||[])].slice(0,400)});
+  up(d=>{
+   const cur=d.history||[];
+   const sig=`stamp|${entry.date}|${entry.title}|${entry.vol||0}|${entry.durationMin||0}|${JSON.stringify(entry.detail||[])}`;
+   const exists=cur.some(x=>x.source==='stamp'&&`stamp|${x.date}|${x.title}|${x.vol||0}|${x.durationMin||0}|${JSON.stringify(x.detail||[])}`===sig);
+   if(!exists)d.history=[entry,...cur].slice(0,400);
+  });
   if(picked==='__custom__')setCustomName('');
  };
 
@@ -276,10 +297,11 @@ function StampHome({data,up,healthData,healthBusy,healthErr,onRefreshHealth}){
   return ['고혈압','text-rose-700 bg-rose-50 border-rose-200'];
  };
 
- // 삼성헬스 최근 7/14일 미니 바
+ // 삼성헬스 최근 7/14일 미니 바 (steps / steps_total 둘 다 호환)
+ const stepsOf=r=>Number(r?.steps??r?.steps_total??0);
  const dailyArr=(healthData?.daily_summary||[]).slice(-14);
- const maxSteps=Math.max(7000,...dailyArr.map(r=>Number(r.steps||0)));
- const avgSteps=dailyArr.length?Math.round(dailyArr.reduce((a,r)=>a+Number(r.steps||0),0)/dailyArr.length):0;
+ const maxSteps=Math.max(7000,...dailyArr.map(stepsOf));
+ const avgSteps=dailyArr.length?Math.round(dailyArr.reduce((a,r)=>a+stepsOf(r),0)/dailyArr.length):0;
 
  return <div className="space-y-3">
   {/* 헤더 스탬프 카드 */}
@@ -527,7 +549,7 @@ function StampHome({data,up,healthData,healthBusy,healthErr,onRefreshHealth}){
    <span className="inline-block text-[10px] font-bold tracking-wide text-sky-700 bg-sky-50 border border-sky-200 rounded-md px-2 py-0.5">SAMSUNG HEALTH 연동</span>
    <div className="grid grid-cols-2 gap-2 text-center">
     <div className="subcard">
-     <div className="text-lg font-bold text-sky-600">{Math.round(Number(hSummary?.steps||0)).toLocaleString()}보</div>
+     <div className="text-lg font-bold text-sky-600">{Math.round(stepsOf(hSummary)).toLocaleString()}보</div>
      <div className="text-[11px] text-zinc-500">총 걸음수</div>
     </div>
     <div className="subcard">
@@ -552,7 +574,7 @@ function StampHome({data,up,healthData,healthBusy,healthErr,onRefreshHealth}){
     <div className="grid grid-cols-7 gap-1 items-end h-16">
      {(dailyArr.slice(-7).length?dailyArr.slice(-7):weekDates.map(d=>({date:d,steps:0}))).map((r,i)=>{
       const ds=String(r.date).slice(0,10);
-      const st=Number(r.steps||0);
+      const st=stepsOf(r);
       const hPct=Math.max(10,Math.round(st/maxSteps*100));
       const isSel=ds===sel;
       return <button key={ds+i} onClick={()=>setSel(ds)} className="flex flex-col items-center gap-0.5 h-full justify-end">
@@ -1076,6 +1098,7 @@ function App(){
    if(!res.ok)throw new Error(`HTTP ${res.status}`);
    const json=await res.json();
    if(!json.success)throw new Error(json.error||'응답 실패');
+   if(!Array.isArray(json.daily_summary))throw new Error('Apps Script doGet이 summary 데이터 대신 상태 응답만 반환했습니다. Code.gs를 새 버전으로 배포해 주세요.');
    setHealthData(json);
   }catch(e){setHealthErr(e.message||'불러오기 실패')}
   finally{setHealthBusy(false)}
