@@ -61,7 +61,7 @@ const ex=(name,w,reps,sets,lo,hi,rest,done=false)=>({id:uid(),name,lo,hi,rest,se
 
 const WD=['일','월','화','수','목','금','토'];
 const WD_MON=['월','화','수','목','금','토','일'];
-const DEFAULT_GOALS={kcal:1800,protein:130,water:2000,muscle:30,fat:15,redLimit:2,weight:65,dietCarb:null,dietFat:null,lunchPct:35};
+const DEFAULT_GOALS={kcal:1800,protein:130,water:2000,muscle:30,fat:15,redLimit:2,weight:65,dietCarb:null,dietFat:null,lunchPct:35,protPerKg:1.5};
 const DEFAULT_QUICK=[
  {id:'q1',name:'웨이 1스쿱',kcal:120,p:25,red:false},
  {id:'q2',name:'닭가슴살 150g',kcal:165,p:35,red:false},
@@ -923,7 +923,13 @@ function Bar({label,v,max,unit}){
 
 // --- 회사 점심: lunch.json(매주 갱신)의 메뉴로 권장 g과 탄단지 계산 ---
 const r1=n=>Math.round(n*10)/10;
-const macroGoals=g=>{const kcal=+g.kcal||1800,p=+g.protein||130;const f=+g.dietFat||Math.round(kcal*0.25/9);return {kcal,p,f,c:+g.dietCarb||Math.max(0,Math.round((kcal-p*4-f*9)/4))}};
+// 그 날짜까지의 가장 최근 몸무게 (스탬프 탭 체중 · 인바디 기록 중 늦은 날짜, 같은 날이면 스탬프 체중)
+const weightAt=(data,date)=>{
+ const all=[...(data.inbody||[]).map(r=>[r.date,Number(r.w)]),...Object.entries(data.bodyWeight||{}).map(([d,w])=>[d,Number(w)])].filter(x=>x[0]&&x[1]>0).sort((a,b)=>a[0].localeCompare(b[0]));
+ const past=all.filter(x=>x[0]<=date);const hit=past[past.length-1]||all[0];
+ return hit?{w:hit[1],date:hit[0]}:{w:65,date:null};
+};
+const macroGoals=(g,w)=>{const kcal=+g.kcal||1800,p=Math.round(w*(+g.protPerKg||1.5));const f=+g.dietFat||Math.round(kcal*0.25/9);return {kcal,p,f,c:+g.dietCarb||Math.max(0,Math.round((kcal-p*4-f*9)/4))}};
 const LUNCH_KEY='fit30pro_lunch';
 const lunchOf=(x,g)=>{const c=x.c*g/100,p=x.p*g/100,f=x.f*g/100;return {kcal:c*4+p*4+f*9,c,p,f}};
 const lunchSum=(items,gs)=>items.reduce((a,x,i)=>{const n=lunchOf(x,gs[i]);return {kcal:a.kcal+n.kcal,c:a.c+n.c,p:a.p+n.p,f:a.f+n.f}},{kcal:0,c:0,p:0,f:0});
@@ -931,7 +937,7 @@ const lunchSum=(items,gs)=>items.reduce((a,x,i)=>{const n=lunchOf(x,gs[i]);retur
 const recommendLunch=(items,T)=>{
  const gs=items.map(x=>x.g);
  const dev=(v,t,under,over)=>{const d=(v-t)/Math.max(1,t);return d*d*(d<0?under:over)};
- const cost=()=>{const n=lunchSum(items,gs);return dev(n.kcal,T.kcal,4,15)+dev(n.p,T.p,6,0.3)+dev(n.c,T.c,0.3,1)+dev(n.f,T.f,0.1,1)+items.reduce((a,x,i)=>a+0.05*((gs[i]-x.g)/x.g)**2,0)};
+ const cost=()=>{const n=lunchSum(items,gs);return dev(n.kcal,T.kcal,4,10)+dev(n.p,T.p,12,0)+dev(n.c,T.c,0.3,1)+dev(n.f,T.f,0.1,1)+items.reduce((a,x,i)=>a+0.05*((gs[i]-x.g)/x.g)**2,0)};
  for(let k=0;k<40;k++){let moved=false;
   items.forEach((x,i)=>{if(x.lo>=x.hi)return;const old=gs[i];let best=old,bc=cost();
    for(let g=x.lo;g<=x.hi;g+=10){if(g>0&&g<x.g*0.4)continue;gs[i]=g;const c=cost();if(c<bc-1e-9){bc=c;best=g}}
@@ -943,7 +949,7 @@ function LunchCard({data,up,date}){
  const [menu,setMenu]=useState(()=>{try{return JSON.parse(localStorage.getItem(LUNCH_KEY))}catch(e){return null}});
  const [err,setErr]=useState('');
  useEffect(()=>{let on=true;fetch('lunch.json?t='+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{if(!on||!j?.days||!j?.foods)return;setMenu(j);try{localStorage.setItem(LUNCH_KEY,JSON.stringify(j))}catch(e){}}).catch(()=>on&&setErr('식단을 새로 불러오지 못했어요.'));return()=>{on=false}},[]);
- const goals=data.goals||DEFAULT_GOALS,mg=macroGoals(goals),pct=+goals.lunchPct||35;
+ const goals=data.goals||DEFAULT_GOALS,mg=macroGoals(goals,weightAt(data,date).w),pct=+goals.lunchPct||35;
  const T={kcal:mg.kcal*pct/100,c:mg.c*pct/100,p:mg.p*pct/100,f:mg.f*pct/100};
  const day=menu?.days?.[date];
  const items=(day?.items||[]).filter(n=>menu.foods[n]).map(n=>({name:n,...menu.foods[n]}));
@@ -994,7 +1000,7 @@ function Diet({data,up,onOpenGoals}){
  const [qf,setQf]=useState({name:'',kcal:'',p:'',c:'',fa:'',red:false});
  const [shot,setShot]=useState({date:today(),dose:'0.25',site:'복부 좌'});
  const list=data.foods.filter(x=>x.date===date);
- const kcal=list.reduce((a,x)=>a+x.kcal,0),p=r1(list.reduce((a,x)=>a+x.p,0)),carb=r1(list.reduce((a,x)=>a+(x.c||0),0)),fatg=r1(list.reduce((a,x)=>a+(x.f||0),0)),mg=macroGoals(goals),water=data.water[date]||0;
+ const kcal=list.reduce((a,x)=>a+x.kcal,0),p=r1(list.reduce((a,x)=>a+x.p,0)),carb=r1(list.reduce((a,x)=>a+(x.c||0),0)),fatg=r1(list.reduce((a,x)=>a+(x.f||0),0)),bw=weightAt(data,date),mg=macroGoals(goals,bw.w),water=data.water[date]||0;
  const ws=weekStart(date);
  const red=Math.max(0,data.foods.filter(x=>x.red&&x.date>=ws&&x.date<=addDays(ws,6)).length+(data.redAdj[ws]||0));
  const add=x=>up(d=>{d.foods.push({id:uid(),date,...x})});
@@ -1005,14 +1011,15 @@ function Diet({data,up,onOpenGoals}){
   <div className="card space-y-3">
    <div className="flex justify-between items-center gap-2">
     <p className="flex-1 rounded-lg bg-orange-50 border border-orange-200 text-orange-800 px-2.5 py-2 text-xs">
-     남은 목표: 단백질 <b>{r1(Math.max(0,goals.protein-p))}g</b>, 열량 <b>{Math.max(0,goals.kcal-kcal)}kcal</b>
+     남은 목표: 단백질 <b>{r1(Math.max(0,mg.p-p))}g</b>, 열량 <b>{Math.max(0,goals.kcal-kcal)}kcal</b>
     </p>
     <button className="btn text-xs whitespace-nowrap" onClick={onOpenGoals}><Icon n="SlidersHorizontal" s={14}/>목표</button>
    </div>
    <Bar label="열량" v={kcal} max={goals.kcal} unit="kcal"/>
-   <Bar label="단백질" v={p} max={goals.protein} unit="g"/>
+   <Bar label="단백질" v={p} max={mg.p} unit="g"/>
    <Bar label="탄수화물" v={carb} max={mg.c} unit="g"/>
    <Bar label="지방" v={fatg} max={mg.f} unit="g"/>
+   <p className="text-[11px] text-zinc-500">단백질 목표 = 몸무게 {bw.w}kg{bw.date?` (${fmtShortMD(bw.date)} 기록)`:' (기록 없음, 기본값)'} × {+goals.protPerKg||1.5}</p>
    <Bar label="수분" v={water} max={goals.water} unit="ml"/>
    <div className="grid grid-cols-3 gap-1">{[250,500,-250].map(n=><button key={n} className="btn text-sm" onClick={()=>up(d=>{d.water[date]=Math.max(0,(d.water[date]||0)+n)})}>{n>0?'+':''}{n}ml</button>)}</div>
   </div>
@@ -1959,7 +1966,7 @@ function App(){
 
  const openGoals=()=>{setGoalDraft({...DEFAULT_GOALS,...(data.goals||{})});setPanel(panel==='g'?null:'g');setMsg('')};
  const saveGoals=()=>{
-  up(d=>{d.goals={kcal:Math.max(500,+goalDraft.kcal||1800),protein:Math.max(20,+goalDraft.protein||130),water:Math.max(500,+goalDraft.water||2000),muscle:Math.max(10,+goalDraft.muscle||30),fat:Math.max(3,Math.min(50,+goalDraft.fat||15)),redLimit:Math.max(0,+goalDraft.redLimit),dietCarb:+goalDraft.dietCarb>0?+goalDraft.dietCarb:null,dietFat:+goalDraft.dietFat>0?+goalDraft.dietFat:null,lunchPct:Math.max(10,Math.min(70,+goalDraft.lunchPct||35))}});
+  up(d=>{d.goals={kcal:Math.max(500,+goalDraft.kcal||1800),protein:Math.max(20,+goalDraft.protein||130),water:Math.max(500,+goalDraft.water||2000),muscle:Math.max(10,+goalDraft.muscle||30),fat:Math.max(3,Math.min(50,+goalDraft.fat||15)),redLimit:Math.max(0,+goalDraft.redLimit),dietCarb:+goalDraft.dietCarb>0?+goalDraft.dietCarb:null,dietFat:+goalDraft.dietFat>0?+goalDraft.dietFat:null,lunchPct:Math.max(10,Math.min(70,+goalDraft.lunchPct||35)),protPerKg:Math.max(0.5,Math.min(4,+goalDraft.protPerKg||1.5))}});
   setPanel(null);setMsg('목표 수치를 저장했어요.');
  };
 
@@ -2048,7 +2055,7 @@ function App(){
   </div>;
  }
 
- const goals=data.goals||DEFAULT_GOALS;
+ const goals=data.goals||DEFAULT_GOALS,goalW=weightAt(data,today()).w;
  return <div className="max-w-md mx-auto px-3 pb-24">
   <header className="sticky z-20 bg-white/95 backdrop-blur border-b border-zinc-200 py-2.5 mb-3 -mx-3 px-3" style={{top:'env(safe-area-inset-top,0px)'}}>
    <div className="flex justify-between items-center">
@@ -2076,13 +2083,13 @@ function App(){
    <div className="flex justify-between items-center"><h3 className="text-sm font-bold">목표 수치 설정</h3><button className="btn !min-h-[28px] !px-2 text-xs" onClick={()=>setPanel(null)}>닫기</button></div>
    <div className="grid grid-cols-2 gap-2 text-xs">
     <label>일일 열량(kcal)<input type="number" className="w-full mt-0.5" value={goalDraft.kcal} onChange={e=>setGoalDraft({...goalDraft,kcal:e.target.value})}/></label>
-    <label>일일 단백질(g)<input type="number" className="w-full mt-0.5" value={goalDraft.protein} onChange={e=>setGoalDraft({...goalDraft,protein:e.target.value})}/></label>
+    <label>단백질: 몸무게 × 배수<input type="number" step="0.1" className="w-full mt-0.5" value={goalDraft.protPerKg??1.5} onChange={e=>setGoalDraft({...goalDraft,protPerKg:e.target.value})}/><span className="text-[11px] text-zinc-500">{goalW}kg 기준 하루 {macroGoals(goalDraft,goalW).p}g</span></label>
     <label>일일 수분(ml)<input type="number" className="w-full mt-0.5" value={goalDraft.water} onChange={e=>setGoalDraft({...goalDraft,water:e.target.value})}/></label>
     <label>주간 붉은육류<input type="number" className="w-full mt-0.5" value={goalDraft.redLimit} onChange={e=>setGoalDraft({...goalDraft,redLimit:e.target.value})}/></label>
     <label>목표 골격근(kg)<input type="number" step="0.1" className="w-full mt-0.5" value={goalDraft.muscle} onChange={e=>setGoalDraft({...goalDraft,muscle:e.target.value})}/></label>
     <label>목표 체지방(%)<input type="number" step="0.1" className="w-full mt-0.5" value={goalDraft.fat} onChange={e=>setGoalDraft({...goalDraft,fat:e.target.value})}/></label>
-    <label>일일 탄수화물(g)<input type="number" className="w-full mt-0.5" placeholder={'자동 '+macroGoals({...goalDraft,dietCarb:null}).c} value={goalDraft.dietCarb??''} onChange={e=>setGoalDraft({...goalDraft,dietCarb:e.target.value})}/></label>
-    <label>일일 지방(g)<input type="number" className="w-full mt-0.5" placeholder={'자동 '+macroGoals({...goalDraft,dietFat:null}).f} value={goalDraft.dietFat??''} onChange={e=>setGoalDraft({...goalDraft,dietFat:e.target.value})}/></label>
+    <label>일일 탄수화물(g)<input type="number" className="w-full mt-0.5" placeholder={'자동 '+macroGoals({...goalDraft,dietCarb:null},goalW).c} value={goalDraft.dietCarb??''} onChange={e=>setGoalDraft({...goalDraft,dietCarb:e.target.value})}/></label>
+    <label>일일 지방(g)<input type="number" className="w-full mt-0.5" placeholder={'자동 '+macroGoals({...goalDraft,dietFat:null},goalW).f} value={goalDraft.dietFat??''} onChange={e=>setGoalDraft({...goalDraft,dietFat:e.target.value})}/></label>
     <label>점심 비중(%)<input type="number" className="w-full mt-0.5" value={goalDraft.lunchPct??35} onChange={e=>setGoalDraft({...goalDraft,lunchPct:e.target.value})}/></label>
    </div>
    <button className="btn on w-full text-xs" onClick={saveGoals}>목표 저장</button>
