@@ -61,7 +61,7 @@ const ex=(name,w,reps,sets,lo,hi,rest,done=false)=>({id:uid(),name,lo,hi,rest,se
 
 const WD=['일','월','화','수','목','금','토'];
 const WD_MON=['월','화','수','목','금','토','일'];
-const DEFAULT_GOALS={kcal:1800,protein:130,water:2000,muscle:30,fat:15,redLimit:2,weight:65};
+const DEFAULT_GOALS={kcal:1800,protein:130,water:2000,muscle:30,fat:15,redLimit:2,weight:65,dietCarb:null,dietFat:null,lunchPct:35};
 const DEFAULT_QUICK=[
  {id:'q1',name:'웨이 1스쿱',kcal:120,p:25,red:false},
  {id:'q2',name:'닭가슴살 150g',kcal:165,p:35,red:false},
@@ -69,6 +69,7 @@ const DEFAULT_QUICK=[
  {id:'q4',name:'바나나 1개',kcal:100,p:1,red:false},
  {id:'q5',name:'그릭요거트 100g',kcal:100,p:10,red:false}
 ];
+const QUICK_MACRO={q1:[3,1.5],q2:[0,2.5],q3:[1,0],q4:[25,0],q5:[4,5]};
 const DEFAULT_SUPPS=[
  {id:'s1',name:'단백질 쉐이크',desc:'운동 후 1잔 챙기기',icon:'Milk'},
  {id:'s2',name:'베타알라닌',desc:'매일 정량 챙기기',icon:'Zap'}
@@ -131,6 +132,8 @@ const normalize=d=>{
  d.history=dedupeHistory(d.history);
  d.goals={...DEFAULT_GOALS,...(d.goals||{})};
  d.quickFoods=Array.isArray(d.quickFoods)?d.quickFoods:DEFAULT_QUICK.map(x=>({...x}));
+ d.quickFoods.forEach(q=>{const m=QUICK_MACRO[q.id];if(m&&q.c==null){q.c=m[0];q.f=m[1]}});
+ d.lunch=d.lunch&&typeof d.lunch==='object'?d.lunch:{};
  d.suppItems=Array.isArray(d.suppItems)?d.suppItems:DEFAULT_SUPPS.map(x=>({...x}));
  d.suppLog=d.suppLog&&typeof d.suppLog==='object'?d.suppLog:{};
  d.bp=Array.isArray(d.bp)?d.bp:[];
@@ -918,58 +921,130 @@ function Bar({label,v,max,unit}){
  </div>;
 }
 
+// --- 회사 점심: lunch.json(매주 갱신)의 메뉴로 권장 g과 탄단지 계산 ---
+const r1=n=>Math.round(n*10)/10;
+const macroGoals=g=>{const kcal=+g.kcal||1800,p=+g.protein||130;const f=+g.dietFat||Math.round(kcal*0.25/9);return {kcal,p,f,c:+g.dietCarb||Math.max(0,Math.round((kcal-p*4-f*9)/4))}};
+const LUNCH_KEY='fit30pro_lunch';
+const lunchOf=(x,g)=>{const c=x.c*g/100,p=x.p*g/100,f=x.f*g/100;return {kcal:c*4+p*4+f*9,c,p,f}};
+const lunchSum=(items,gs)=>items.reduce((a,x,i)=>{const n=lunchOf(x,gs[i]);return {kcal:a.kcal+n.kcal,c:a.c+n.c,p:a.p+n.p,f:a.f+n.f}},{kcal:0,c:0,p:0,f:0});
+// 점심 목표(T)에 가장 가까운 g을 10g 단위로 찾는다. 국·김치·채소처럼 lo=hi인 메뉴는 1인분 고정
+const recommendLunch=(items,T)=>{
+ const gs=items.map(x=>x.g);
+ const dev=(v,t,under,over)=>{const d=(v-t)/Math.max(1,t);return d*d*(d<0?under:over)};
+ const cost=()=>{const n=lunchSum(items,gs);return dev(n.kcal,T.kcal,4,15)+dev(n.p,T.p,6,0.3)+dev(n.c,T.c,0.3,1)+dev(n.f,T.f,0.1,1)+items.reduce((a,x,i)=>a+0.05*((gs[i]-x.g)/x.g)**2,0)};
+ for(let k=0;k<40;k++){let moved=false;
+  items.forEach((x,i)=>{if(x.lo>=x.hi)return;const old=gs[i];let best=old,bc=cost();
+   for(let g=x.lo;g<=x.hi;g+=10){if(g>0&&g<x.g*0.4)continue;gs[i]=g;const c=cost();if(c<bc-1e-9){bc=c;best=g}}
+   gs[i]=best;if(best!==old)moved=true});
+  if(!moved)break}
+ return gs;
+};
+function LunchCard({data,up,date}){
+ const [menu,setMenu]=useState(()=>{try{return JSON.parse(localStorage.getItem(LUNCH_KEY))}catch(e){return null}});
+ const [err,setErr]=useState('');
+ useEffect(()=>{let on=true;fetch('lunch.json?t='+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{if(!on||!j?.days||!j?.foods)return;setMenu(j);try{localStorage.setItem(LUNCH_KEY,JSON.stringify(j))}catch(e){}}).catch(()=>on&&setErr('식단을 새로 불러오지 못했어요.'));return()=>{on=false}},[]);
+ const goals=data.goals||DEFAULT_GOALS,mg=macroGoals(goals),pct=+goals.lunchPct||35;
+ const T={kcal:mg.kcal*pct/100,c:mg.c*pct/100,p:mg.p*pct/100,f:mg.f*pct/100};
+ const day=menu?.days?.[date];
+ const items=(day?.items||[]).filter(n=>menu.foods[n]).map(n=>({name:n,...menu.foods[n]}));
+ const missing=(day?.items||[]).filter(n=>!menu.foods[n]);
+ const rec=recommendLunch(items,T);
+ const eaten=n=>data.foods.find(x=>x.date===date&&x.lunch===n);
+ const custom=data.lunch?.[date]||{};
+ const gOf=i=>{const n=items[i].name,e=eaten(n);return e?e.g:custom[n]??rec[i]};
+ const entry=(x,g)=>{const n=lunchOf(x,g);return {name:`${x.name} ${g}g`,kcal:Math.round(n.kcal),c:r1(n.c),p:r1(n.p),f:r1(n.f),g,red:!!x.red,lunch:x.name}};
+ const setG=(i,v)=>{const x=items[i],g=Math.max(0,Math.min(1000,Math.round(+v||0)));up(d=>{d.lunch={...(d.lunch||{}),[date]:{...(d.lunch?.[date]||{}),[x.name]:g}};const e=d.foods.find(y=>y.date===date&&y.lunch===x.name);if(e)Object.assign(e,entry(x,g))})};
+ const toggle=i=>{const x=items[i],g=gOf(i);up(d=>{const had=d.foods.some(y=>y.date===date&&y.lunch===x.name);d.foods=d.foods.filter(y=>!(y.date===date&&y.lunch===x.name));if(!had&&g>0)d.foods.push({id:uid(),date,...entry(x,g)})})};
+ const all=()=>{const gs=items.map((_,i)=>gOf(i));up(d=>{items.forEach((x,i)=>{if(gs[i]>0&&!d.foods.some(y=>y.date===date&&y.lunch===x.name))d.foods.push({id:uid(),date,...entry(x,gs[i])})})})};
+ const reset=()=>up(d=>{if(d.lunch)delete d.lunch[date];items.forEach((x,i)=>{const e=d.foods.find(y=>y.date===date&&y.lunch===x.name);if(e){if(rec[i]>0)Object.assign(e,entry(x,rec[i]));else d.foods=d.foods.filter(y=>y!==e)}})});
+ const R=lunchSum(items,rec),E=data.foods.filter(x=>x.date===date&&x.lunch).reduce((a,x)=>({kcal:a.kcal+x.kcal,c:a.c+(x.c||0),p:a.p+x.p,f:a.f+(x.f||0)}),{kcal:0,c:0,p:0,f:0});
+ const row=(t,n,cls)=><tr className={cls}><td className="py-1">{t}</td>{['kcal','c','p','f'].map(k=><td key={k} className="text-right font-bold">{Math.round(n[k])}</td>)}</tr>;
+ return <div className="card space-y-2.5">
+  <div className="flex justify-between items-center">
+   <h3 className="font-bold text-sm text-zinc-900">회사 점심 <span className="text-xs font-normal text-zinc-500">{fmtMD(date)}</span></h3>
+   {items.length>0&&<div className="flex gap-1"><button className="btn !min-h-[28px] text-xs" onClick={reset}>권장량으로</button><button className="btn on !min-h-[28px] text-xs" onClick={all}>모두 체크</button></div>}
+  </div>
+  {err&&<p className="text-xs text-rose-700">{err}{menu?' 저장해 둔 식단을 보여드려요.':''}</p>}
+  {!items.length&&<p className="text-xs text-zinc-500">{day?.note||'이 날짜의 식단이 아직 없어요.'} · 드신 음식은 아래에 직접 적어 주세요.</p>}
+  {items.length>0&&<table className="w-full text-xs">
+   <thead><tr className="text-zinc-500"><th className="text-left font-normal">하루의 {pct}%</th>{['kcal','탄 g','단 g','지 g'].map(t=><th key={t} className="text-right font-normal">{t}</th>)}</tr></thead>
+   <tbody>{row('점심 목표',T,'text-zinc-700')}{row('권장량대로 먹으면',R,'text-orange-600')}{row('체크한 양',E,'text-emerald-700')}</tbody>
+  </table>}
+  {items.length>0&&T.p-R.p>=8&&<p className="text-xs text-orange-800 bg-orange-50 border border-orange-200 rounded-lg px-2.5 py-1.5">이 식단만으로는 단백질이 약 <b>{Math.round(T.p-R.p)}g</b> 부족해요. 쉐이크나 닭가슴살로 채워 주세요.</p>}
+  {items.map((x,i)=>{const e=eaten(x.name),g=gOf(i),n=lunchOf(x,g);return <div key={x.name} className="flex items-center gap-2 border-t border-zinc-100 pt-2">
+   <input type="checkbox" aria-label={x.name+' 먹음'} checked={!!e} disabled={!e&&!(g>0)} onChange={()=>toggle(i)}/>
+   <div className="flex-1 min-w-0">
+    <div className={'text-sm font-medium '+(e?'text-emerald-700':'')}>{x.name}</div>
+    <div className="text-[11px] text-zinc-500">{rec[i]>0?`권장 ${rec[i]}g (약 ${r1(rec[i]/x.ug)}${x.unit})`:'권장: 안 먹기'}</div>
+    <div className="text-[11px] text-zinc-500">{Math.round(n.kcal)}kcal · 탄 {r1(n.c)} · 단 {r1(n.p)} · 지 {r1(n.f)}</div>
+   </div>
+   <input type="number" inputMode="numeric" min="0" step="10" aria-label={x.name+' g'} className="w-[72px] text-sm text-right" value={g||''} placeholder="0" onChange={ev=>setG(i,ev.target.value)}/><span className="text-xs text-zinc-500">g</span>
+  </div>})}
+  {missing.length>0&&<p className="text-xs text-rose-700">영양 정보 없음: {missing.join(', ')}</p>}
+  {items.length>0&&<p className="text-[11px] text-zinc-500">영양값은 일반 음식 기준 추정치예요. 점심 비중과 탄수화물·지방 목표는 '목표'에서 바꿀 수 있어요.</p>}
+ </div>;
+}
+
 function Diet({data,up,onOpenGoals}){
  const goals=data.goals||DEFAULT_GOALS;
  const quick=data.quickFoods||DEFAULT_QUICK;
  const [date,setDate]=useState(today());
- const [f,setF]=useState({name:'',kcal:'',p:'',red:false});
+ const [f,setF]=useState({name:'',kcal:'',p:'',c:'',fa:'',red:false});
  const [editQuick,setEditQuick]=useState(false);
- const [qf,setQf]=useState({name:'',kcal:'',p:'',red:false});
+ const [qf,setQf]=useState({name:'',kcal:'',p:'',c:'',fa:'',red:false});
  const [shot,setShot]=useState({date:today(),dose:'0.25',site:'복부 좌'});
  const list=data.foods.filter(x=>x.date===date);
- const kcal=list.reduce((a,x)=>a+x.kcal,0),p=list.reduce((a,x)=>a+x.p,0),water=data.water[date]||0;
+ const kcal=list.reduce((a,x)=>a+x.kcal,0),p=r1(list.reduce((a,x)=>a+x.p,0)),carb=r1(list.reduce((a,x)=>a+(x.c||0),0)),fatg=r1(list.reduce((a,x)=>a+(x.f||0),0)),mg=macroGoals(goals),water=data.water[date]||0;
  const ws=weekStart(date);
  const red=Math.max(0,data.foods.filter(x=>x.red&&x.date>=ws&&x.date<=addDays(ws,6)).length+(data.redAdj[ws]||0));
  const add=x=>up(d=>{d.foods.push({id:uid(),date,...x})});
- const addQuick=()=>{if(!qf.name.trim())return;up(d=>{d.quickFoods=[...(d.quickFoods||[]),{id:uid(),name:qf.name.trim(),kcal:Math.max(0,+qf.kcal),p:Math.max(0,+qf.p),red:!!qf.red}]});setQf({name:'',kcal:'',p:'',red:false});};
+ const addQuick=()=>{if(!qf.name.trim())return;up(d=>{d.quickFoods=[...(d.quickFoods||[]),{id:uid(),name:qf.name.trim(),kcal:Math.max(0,+qf.kcal),p:Math.max(0,+qf.p),c:Math.max(0,+qf.c),f:Math.max(0,+qf.fa),red:!!qf.red}]});setQf({name:'',kcal:'',p:'',c:'',fa:'',red:false});};
  const shots=[...data.shots].sort((a,b)=>b.date.localeCompare(a.date));
  return <div className="space-y-3">
   <input type="date" className="w-full" value={date} onChange={e=>e.target.value&&setDate(e.target.value)}/>
   <div className="card space-y-3">
    <div className="flex justify-between items-center gap-2">
     <p className="flex-1 rounded-lg bg-orange-50 border border-orange-200 text-orange-800 px-2.5 py-2 text-xs">
-     남은 목표: 단백질 <b>{Math.max(0,goals.protein-p)}g</b>, 열량 <b>{Math.max(0,goals.kcal-kcal)}kcal</b>
+     남은 목표: 단백질 <b>{r1(Math.max(0,goals.protein-p))}g</b>, 열량 <b>{Math.max(0,goals.kcal-kcal)}kcal</b>
     </p>
     <button className="btn text-xs whitespace-nowrap" onClick={onOpenGoals}><Icon n="SlidersHorizontal" s={14}/>목표</button>
    </div>
    <Bar label="열량" v={kcal} max={goals.kcal} unit="kcal"/>
    <Bar label="단백질" v={p} max={goals.protein} unit="g"/>
+   <Bar label="탄수화물" v={carb} max={mg.c} unit="g"/>
+   <Bar label="지방" v={fatg} max={mg.f} unit="g"/>
    <Bar label="수분" v={water} max={goals.water} unit="ml"/>
    <div className="grid grid-cols-3 gap-1">{[250,500,-250].map(n=><button key={n} className="btn text-sm" onClick={()=>up(d=>{d.water[date]=Math.max(0,(d.water[date]||0)+n)})}>{n>0?'+':''}{n}ml</button>)}</div>
   </div>
+  <LunchCard data={data} up={up} date={date}/>
   <div className="card space-y-2.5">
    <div className="flex justify-between items-center">
     <h3 className="font-bold text-sm text-zinc-900">음식 기록</h3>
     <button className={'btn !min-h-[28px] text-xs '+(editQuick?'on':'')} onClick={()=>setEditQuick(!editQuick)}>{editQuick?'완료':'즐겨찾기 관리'}</button>
    </div>
    <div className="flex flex-wrap gap-1">
-    {quick.map(item=><button key={item.id} className="chip" onClick={()=>!editQuick&&add({name:item.name,kcal:item.kcal,p:item.p,red:!!item.red})}>
+    {quick.map(item=><button key={item.id} className="chip" onClick={()=>!editQuick&&add({name:item.name,kcal:item.kcal,p:item.p,c:item.c||0,f:item.f||0,red:!!item.red})}>
      {editQuick?'':'+ '}{item.name}{editQuick&&<span className="ml-1 text-rose-500 font-bold" onClick={e=>{e.stopPropagation();up(d=>{d.quickFoods=(d.quickFoods||[]).filter(q=>q.id!==item.id)})}}>×</span>}
     </button>)}
    </div>
    {editQuick&&<div className="subcard space-y-2">
     <input className="w-full text-xs" placeholder="메뉴 이름" value={qf.name} onChange={e=>setQf({...qf,name:e.target.value})}/>
+    <div className="flex gap-1"><input type="number" className="flex-1 w-0 text-xs" placeholder="탄수화물 g" value={qf.c} onChange={e=>setQf({...qf,c:e.target.value})}/><input type="number" className="flex-1 w-0 text-xs" placeholder="지방 g" value={qf.fa} onChange={e=>setQf({...qf,fa:e.target.value})}/></div>
     <div className="flex gap-1"><input type="number" className="flex-1 w-0 text-xs" placeholder="kcal" value={qf.kcal} onChange={e=>setQf({...qf,kcal:e.target.value})}/><input type="number" className="flex-1 w-0 text-xs" placeholder="단백질 g" value={qf.p} onChange={e=>setQf({...qf,p:e.target.value})}/><button className="btn on text-xs" onClick={addQuick}>등록</button></div>
    </div>}
    <input className="w-full text-sm" placeholder="음식 이름" value={f.name} onChange={e=>setF({...f,name:e.target.value})}/>
    <div className="flex gap-1">
+    <input type="number" className="flex-1 w-0 text-sm" placeholder="탄수화물 g" value={f.c} onChange={e=>setF({...f,c:e.target.value})}/>
+    <input type="number" className="flex-1 w-0 text-sm" placeholder="지방 g" value={f.fa} onChange={e=>setF({...f,fa:e.target.value})}/>
+   </div>
+   <div className="flex gap-1">
     <input type="number" className="flex-1 w-0 text-sm" placeholder="kcal" value={f.kcal} onChange={e=>setF({...f,kcal:e.target.value})}/>
     <input type="number" className="flex-1 w-0 text-sm" placeholder="단백질 g" value={f.p} onChange={e=>setF({...f,p:e.target.value})}/>
     <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={f.red} onChange={e=>setF({...f,red:e.target.checked})}/>붉은육</label>
-    <button className="btn on text-sm" onClick={()=>{if(!f.name)return;add({name:f.name,kcal:Math.max(0,+f.kcal),p:Math.max(0,+f.p),red:f.red});setF({name:'',kcal:'',p:'',red:false})}}>추가</button>
+    <button className="btn on text-sm" onClick={()=>{if(!f.name)return;add({name:f.name,kcal:Math.max(0,+f.kcal),p:Math.max(0,+f.p),c:Math.max(0,+f.c),f:Math.max(0,+f.fa),red:f.red});setF({name:'',kcal:'',p:'',c:'',fa:'',red:false})}}>추가</button>
    </div>
    {list.map(x=><div key={x.id} className="flex justify-between items-center text-sm border-t border-zinc-100 pt-1.5">
-    <span>{x.name} <span className="text-xs text-zinc-500">({x.kcal}kcal · {x.p}g)</span></span>
+    <span>{x.name} <span className="text-xs text-zinc-500">({x.kcal}kcal · 단 {x.p} · 탄 {x.c??'-'} · 지 {x.f??'-'}g)</span></span>
     <button className="text-zinc-400 hover:text-rose-600" onClick={()=>up(d=>{d.foods=d.foods.filter(y=>y.id!==x.id)})}><Icon n="X" s={15}/></button>
    </div>)}
   </div>
@@ -1884,7 +1959,7 @@ function App(){
 
  const openGoals=()=>{setGoalDraft({...DEFAULT_GOALS,...(data.goals||{})});setPanel(panel==='g'?null:'g');setMsg('')};
  const saveGoals=()=>{
-  up(d=>{d.goals={kcal:Math.max(500,+goalDraft.kcal||1800),protein:Math.max(20,+goalDraft.protein||130),water:Math.max(500,+goalDraft.water||2000),muscle:Math.max(10,+goalDraft.muscle||30),fat:Math.max(3,Math.min(50,+goalDraft.fat||15)),redLimit:Math.max(0,+goalDraft.redLimit)}});
+  up(d=>{d.goals={kcal:Math.max(500,+goalDraft.kcal||1800),protein:Math.max(20,+goalDraft.protein||130),water:Math.max(500,+goalDraft.water||2000),muscle:Math.max(10,+goalDraft.muscle||30),fat:Math.max(3,Math.min(50,+goalDraft.fat||15)),redLimit:Math.max(0,+goalDraft.redLimit),dietCarb:+goalDraft.dietCarb>0?+goalDraft.dietCarb:null,dietFat:+goalDraft.dietFat>0?+goalDraft.dietFat:null,lunchPct:Math.max(10,Math.min(70,+goalDraft.lunchPct||35))}});
   setPanel(null);setMsg('목표 수치를 저장했어요.');
  };
 
@@ -2006,6 +2081,9 @@ function App(){
     <label>주간 붉은육류<input type="number" className="w-full mt-0.5" value={goalDraft.redLimit} onChange={e=>setGoalDraft({...goalDraft,redLimit:e.target.value})}/></label>
     <label>목표 골격근(kg)<input type="number" step="0.1" className="w-full mt-0.5" value={goalDraft.muscle} onChange={e=>setGoalDraft({...goalDraft,muscle:e.target.value})}/></label>
     <label>목표 체지방(%)<input type="number" step="0.1" className="w-full mt-0.5" value={goalDraft.fat} onChange={e=>setGoalDraft({...goalDraft,fat:e.target.value})}/></label>
+    <label>일일 탄수화물(g)<input type="number" className="w-full mt-0.5" placeholder={'자동 '+macroGoals({...goalDraft,dietCarb:null}).c} value={goalDraft.dietCarb??''} onChange={e=>setGoalDraft({...goalDraft,dietCarb:e.target.value})}/></label>
+    <label>일일 지방(g)<input type="number" className="w-full mt-0.5" placeholder={'자동 '+macroGoals({...goalDraft,dietFat:null}).f} value={goalDraft.dietFat??''} onChange={e=>setGoalDraft({...goalDraft,dietFat:e.target.value})}/></label>
+    <label>점심 비중(%)<input type="number" className="w-full mt-0.5" value={goalDraft.lunchPct??35} onChange={e=>setGoalDraft({...goalDraft,lunchPct:e.target.value})}/></label>
    </div>
    <button className="btn on w-full text-xs" onClick={saveGoals}>목표 저장</button>
   </div>}
