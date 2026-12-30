@@ -138,7 +138,7 @@ const QUICK_EXERCISES=[
 ];
 
 const seed=()=>({
- days:['등 중심 2분할 A (등+어깨)','등 중심 2분할 B (하체+최소 밀기)','등 중심 2분할 A (등+어깨)','등 중심 2분할 B (하체+최소 밀기)'].map((t,i)=>({...makeRoutineFromPreset(ROUTINE_PRESETS.find(p=>p.title===t)),wd:[1,2,4,5][i]})),
+ days:newRoutineDays(),routineVer:ROUTINE_VER,
  foods:[],water:{},checks:{},redAdj:{},shots:[],inbody:[],history:[],
  goals:{...DEFAULT_GOALS},
  quickFoods:DEFAULT_QUICK.map(x=>({...x})),
@@ -169,6 +169,7 @@ const dedupeHistory=list=>{
 };
 const normalize=d=>{
  d.history=dedupeHistory(d.history);
+ if(d.routineVer!==ROUTINE_VER){d.days=newRoutineDays(d.days);d.routineVer=ROUTINE_VER;d.goals={...(d.goals||{}),muscle:30,fat:15}}
  d.goals={...DEFAULT_GOALS,...(d.goals||{})};
  d.quickFoods=Array.isArray(d.quickFoods)?d.quickFoods:DEFAULT_QUICK.map(x=>({...x}));
  d.quickFoods.forEach(q=>{const m=QUICK_MACRO[q.id];if(m&&q.c==null){q.c=m[0];q.f=m[1]}});
@@ -214,21 +215,25 @@ const OPTIONS=[
  ['케이블 페이스 풀','밴드 페이스 풀','리어델트 머신'],
  ['덤벨 해머 컬 (한쪽)','로프 해머 컬','머신 해머 컬'],
  ['인클라인 덤벨 컬 (한쪽)','프리처 컬 머신','케이블 컬 (한쪽)'],
- ['복근 크런치 머신','케이블 크런치','행잉 레그레이즈']
+ ['복근 크런치 머신','케이블 크런치','행잉 레그레이즈','케이블 팔로프 프레스 (한쪽)','데드버그']
 ];
 
 const ROUTINE_PRESETS=[
- {group:'등 중심 2분할',title:'등 중심 2분할 A (등+어깨)',cardio:'인클라인 워킹 20분',items:[['어시스트 풀업 (보조)',30,8,3,8,12,90],['체스트 서포티드 티바로우',20,8,3,8,12,90],['랫풀다운',35,10,3,10,12,90],['시티드 케이블 로우',30,10,3,10,12,90],['사레레 머신',15,12,4,12,15,60]]},
- {group:'등 중심 2분할',title:'등 중심 2분할 B (하체+최소 밀기)',cardio:'인클라인 워킹 25분',items:[['레그프레스',60,10,3,10,12,120],['힙 어브덕션',35,12,3,12,15,60],['힙 어덕션',35,12,3,12,15,60],['스미스 인클라인 프레스',40,8,3,8,10,90],['케이블 오버헤드 트라이셉스 익스텐션',15,10,3,10,12,60]]},
- {group:'기본 루틴',title:'상체 밀기 A',cardio:'천국의 계단 10분',items:[['스미스 인클라인 프레스',20,8,4,8,10,120],['플랫 스미스 벤치',30,8,3,8,10,90],['스미스 오버헤드 숄더 프레스',20,8,3,8,10,90],['사레레 머신',7.5,15,4,15,15,60],['케이블 트라이셉스 푸시다운',15,12,3,12,15,60]]},
- {group:'기본 루틴',title:'하체 + 당기기 B',cardio:'',items:[['레그 프레스 (또는 스미스 스쿼트)',60,10,3,10,12,120],['힙 쓰러스트 머신',15,12,3,12,15,90],['와이드 랫풀다운',35,8,4,8,12,90],['시티드 케이블 로우',30,8,3,8,10,90],['리어델트 플라이',15,15,3,15,20,60],['EZ바 컬',10,10,3,10,12,60]]},
- {group:'기본 루틴',title:"상체 밀기 A'",cardio:'유산소 20분',items:[['인클라인 덤벨 프레스 (한쪽)',10,8,4,8,12,90],['펙덱 플라이',25,12,3,12,15,60],['사레레 머신',7.5,15,5,15,20,60],['어시스트 딥스 (보조)',30,8,3,8,12,90],['덤벨 오버헤드 익스텐션',6,12,3,12,15,60]]},
- {group:'기본 루틴',title:"상체 당기기 B'",cardio:'유산소 20분',items:[['어시스트 풀업 (보조)',30,8,4,8,10,90],['원암 덤벨 로우 (한쪽)',12,10,4,10,12,90],['케이블 페이스 풀',15,15,3,15,20,60],['덤벨 해머 컬 (한쪽)',8,10,3,10,12,60],['인클라인 덤벨 컬 (한쪽)',6,10,3,10,12,60]]},
- {group:'추천 새 루틴',title:'하체 집중',cardio:'유산소 15분',items:[['레그 프레스 (또는 스미스 스쿼트)',60,10,4,10,12,120],['힙 쓰러스트 머신',20,12,3,12,15,90],['레그 익스텐션 머신',25,12,3,12,15,60],['레그 컬 머신',20,12,3,12,15,60],['힙 어브덕션 (아웃타이 / 다리 벌리기)',30,15,3,12,15,60],['힙 어덕션 (이너타이 / 다리 모으기)',30,15,3,12,15,60]]},
- {group:'추천 새 루틴',title:'등·삼두 보강',cardio:'인클라인 워킹 20분',items:[['티바로우',20,10,4,10,12,90],['와이드 랫풀다운',35,10,3,8,12,90],['케이블 오버헤드 트라이셉스 익스텐션',15,12,3,12,15,60],['케이블 페이스 풀',15,15,3,15,20,60],['EZ바 컬',10,10,3,10,12,60]]},
- {group:'추천 새 루틴',title:'둔근·힙 보강',cardio:'인클라인 워킹 20분',items:[['스미스 힙 쓰러스트',20,12,3,12,15,90],['힙 어브덕션',35,15,3,15,20,60],['힙 어덕션',35,15,3,15,20,60],['레그 익스텐션',25,12,3,12,15,60],['레그 컬',20,12,3,12,15,60]]}
+ {group:"등 중심 2분할 · 패션근육",title:"등 너비 + 이두 (A)",cardio:"인클라인 워킹 20분",items:[["어시스트 풀업 (보조)", 30, 8, 4, 8, 12, 120], ["랫풀다운", 35, 10, 4, 8, 12, 90], ["체스트 서포티드 티바로우", 20, 8, 3, 8, 12, 90], ["케이블 암 풀다운", 15, 12, 3, 12, 15, 60], ["리버스 펙덱", 15, 15, 3, 12, 20, 60], ["EZ바 컬", 10, 10, 3, 10, 12, 60]]},
+ {group:"등 중심 2분할 · 패션근육",title:"어깨 + 하체 + 가슴 유지 (B)",cardio:"인클라인 워킹 20분",items:[["사레레 머신", 15, 12, 4, 12, 20, 60], ["숄더 프레스 머신", 20, 8, 3, 8, 12, 90], ["스미스 인클라인 프레스", 40, 8, 3, 8, 10, 90], ["레그프레스", 60, 10, 3, 10, 12, 120], ["레그 컬 머신", 20, 12, 3, 10, 15, 60], ["케이블 트라이셉스 푸시다운", 15, 12, 3, 10, 15, 60]]},
+ {group:"등 중심 2분할 · 패션근육",title:"등 두께 + 이두 (A2)",cardio:"인클라인 워킹 20분",items:[["체스트 서포티드 로우 머신", 30, 8, 4, 8, 12, 120], ["뉴트럴 그립 랫풀다운", 35, 10, 4, 8, 12, 90], ["시티드 케이블 로우", 30, 10, 3, 10, 12, 90], ["원암 머신 로우 (한쪽)", 15, 10, 3, 10, 12, 60], ["케이블 페이스 풀", 15, 15, 3, 15, 20, 60], ["덤벨 해머 컬 (한쪽)", 8, 10, 3, 10, 12, 60]]},
+ {group:"등 중심 2분할 · 패션근육",title:"어깨 + 하체 + 삼두·코어 (B2)",cardio:"인클라인 워킹 20분",items:[["사레레 머신", 15, 12, 4, 12, 20, 60], ["펙덱 플라이", 25, 12, 3, 12, 15, 60], ["레그 익스텐션 머신", 25, 12, 3, 12, 15, 60], ["힙 쓰러스트 머신", 20, 12, 3, 10, 15, 90], ["케이블 오버헤드 트라이셉스 익스텐션", 15, 10, 3, 10, 15, 60], ["케이블 팔로프 프레스 (한쪽)", 5, 12, 3, 10, 15, 45]]},
+ {group:"골라 쓰는 루틴",title:"짧게 · 등 + 이두",desc:"시간 없는 날, 월·목 대신",cardio:"인클라인 워킹 10분",items:[["랫풀다운", 35, 10, 4, 8, 12, 90], ["체스트 서포티드 로우 머신", 30, 8, 4, 8, 12, 90], ["리버스 펙덱", 15, 15, 3, 12, 20, 60], ["케이블 컬", 15, 10, 3, 10, 12, 60]]},
+ {group:"골라 쓰는 루틴",title:"짧게 · 어깨 + 하체",desc:"시간 없는 날, 화·금 대신",cardio:"인클라인 워킹 10분",items:[["사레레 머신", 15, 12, 4, 12, 20, 60], ["숄더 프레스 머신", 20, 8, 3, 8, 12, 90], ["레그프레스", 60, 10, 4, 10, 12, 120], ["케이블 트라이셉스 푸시다운", 15, 12, 3, 10, 15, 60]]},
+ {group:"골라 쓰는 루틴",title:"어깨 + 팔 집중",desc:"어깨 넓이와 팔을 더 하고 싶은 날",cardio:"인클라인 워킹 20분",items:[["사레레 머신", 15, 12, 5, 12, 20, 60], ["숄더 프레스 머신", 20, 8, 3, 8, 12, 90], ["케이블 페이스 풀", 15, 15, 3, 15, 20, 60], ["인클라인 덤벨 컬 (한쪽)", 6, 10, 3, 10, 12, 60], ["케이블 오버헤드 트라이셉스 익스텐션", 15, 10, 3, 10, 15, 60], ["덤벨 해머 컬 (한쪽)", 8, 10, 3, 10, 12, 60]]},
+ {group:"골라 쓰는 루틴",title:"하체 + 코어",desc:"하체를 따로 하는 날, 허리 지지 기구 위주",cardio:"실내 자전거 15분",items:[["레그프레스", 60, 10, 4, 10, 12, 120], ["레그 익스텐션 머신", 25, 12, 3, 12, 15, 60], ["레그 컬 머신", 20, 12, 3, 10, 15, 60], ["힙 쓰러스트 머신", 20, 12, 3, 10, 15, 90], ["카프 레이즈 머신", 30, 15, 3, 12, 20, 60], ["케이블 팔로프 프레스 (한쪽)", 5, 12, 3, 10, 15, 45]]},
+ {group:"골라 쓰는 루틴",title:"전신 (등 우선)",desc:"주 2~3번만 갈 수 있는 주",cardio:"인클라인 워킹 15분",items:[["랫풀다운", 35, 10, 4, 8, 12, 90], ["체스트 서포티드 로우 머신", 30, 8, 3, 8, 12, 90], ["레그프레스", 60, 10, 3, 10, 12, 120], ["스미스 인클라인 프레스", 40, 8, 2, 8, 10, 90], ["사레레 머신", 15, 12, 3, 12, 20, 60], ["EZ바 컬", 10, 10, 2, 10, 12, 60]]},
+ {group:"골라 쓰는 루틴",title:"가볍게 회복",desc:"피로하거나 회복 주간, 평소보다 가볍게",cardio:"인클라인 워킹 20분",items:[["케이블 암 풀다운", 10, 15, 2, 15, 20, 60], ["시티드 케이블 로우", 20, 15, 2, 12, 15, 60], ["케이블 페이스 풀", 10, 15, 2, 15, 20, 60], ["사레레 머신", 7.5, 15, 2, 15, 20, 60], ["데드버그", 0, 10, 3, 8, 12, 45]]}
 ];
+const ROUTINE_VER='fashion2-1';
 const makeRoutineFromPreset=p=>({title:p.title,cardio:p.cardio,cardioDone:false,ex:p.items.map(it=>ex(...it))});
+const newRoutineDays=old=>{const w={};(old||[]).forEach(d=>(d.ex||[]).forEach(e=>{const v=(e.sets||[]).map(s=>Number(s.w)).filter(n=>n>0);if(v.length&&w[e.name]==null)w[e.name]=v[0]}));
+ return ROUTINE_PRESETS.slice(0,4).map((p,i)=>{const r=makeRoutineFromPreset(p);r.wd=[1,2,4,5][i];r.ex.forEach(e=>{if(w[e.name]!=null)e.sets.forEach(s=>{s.w=w[e.name]})});return r})};
 const FINISHER_OPTIONS=[
  {id:'incline',label:'인클라인 워킹',min:20,inc:8,speed:4.5,kcalPerMin:7},
  {id:'stair',label:'천국의 계단',min:10,kcalPerMin:10},
@@ -267,75 +272,26 @@ const finisherCalories=(opt,min,inc,speed,weight)=>{
 };
 const finisherLabel=(opt,min)=>opt.id==='incline'?`인클라인 워킹 ${min}분`:opt.id==='free'?`유산소 ${min}분`:`${opt.label} ${min}분`;
 const finisherDetail=(opt,min,inc,speed)=>opt.id==='incline'?`경사 ${inc}% · ${speed}km/h · ${min}분`:`${min}분`;
-const partOf=n=>/플랭크|크런치|레그레이즈/.test(n)?['코어','#dcfce7','#15803d']:/레그|스쿼트|카프|힙|글루트|런지|어브덕|어덕|이너|아웃|데드리프트/.test(n)?['하체','#ede9fe','#6d28d9']:/풀|로우|컬|리어|리버스/.test(n)?['당기기','#dbeafe','#1d4ed8']:['밀기','#ffedd5','#c2410c'];
+const partOf=n=>/팔로프|데드버그|플랭크|크런치|레그레이즈/.test(n)?['코어','#dcfce7','#15803d']:/레그|스쿼트|카프|힙|글루트|런지|어브덕|어덕|이너|아웃|데드리프트/.test(n)?['하체','#ede9fe','#6d28d9']:/풀|로우|컬|리어|리버스/.test(n)?['당기기','#dbeafe','#1d4ed8']:['밀기','#ffedd5','#c2410c'];
 const wdOf=(d,i)=>d.wd??[1,2,4,5][i]??-1;
-const MN={chest:'가슴',sh:'어깨',rear:'후면어깨',back:'등',bi:'이두',tri:'삼두',quad:'허벅지 앞',glute:'둔근',ham:'허벅지 뒤'};
-const RULES=[[/크런치|레그레이즈|플랭크|카프|일립티컬/,[]],[/레그 컬/,['ham']],[/데드리프트/,['ham','glute'],['back']],[/힙 어덕|이너타이/,['quad'],['glute']],[/힙|글루트|어브덕|아웃타이/,['glute'],['ham']],[/레그|스쿼트|런지/,['quad'],['glute']],[/리어|리버스|페이스/,['rear'],['back']],[/풀|로우/,['back'],['bi','rear']],[/컬/,['bi']],[/사레|레터럴/,['sh']],[/트라이|푸시다운|익스텐션|스컬/,['tri']],[/숄더|오버헤드 프레스/,['sh'],['tri']],[/딥스/,['chest','tri'],['sh']],[/플라이|펙덱|크로스/,['chest']],[/프레스|벤치/,['chest'],['sh','tri']]];
+const MN={chest:'가슴',sh:'어깨',rear:'후면어깨',back:'등',bi:'이두',tri:'삼두',quad:'허벅지 앞',glute:'둔근',ham:'허벅지 뒤',abs:'복근',calf:'종아리',fore:'전완'};
+const RULES=[[/크런치|레그레이즈|플랭크|팔로프|데드버그/,['abs']],[/카프/,['calf']],[/일립티컬/,[]],[/해머 컬/,['bi','fore']],[/레그 컬/,['ham']],[/데드리프트/,['ham','glute'],['back']],[/힙 어덕|이너타이/,['quad'],['glute']],[/힙|글루트|어브덕|아웃타이/,['glute'],['ham']],[/레그|스쿼트|런지/,['quad'],['glute']],[/리어|리버스|페이스/,['rear'],['back']],[/풀|로우/,['back'],['bi','rear']],[/컬/,['bi']],[/사레|레터럴/,['sh']],[/트라이|푸시다운|익스텐션|스컬/,['tri']],[/숄더|오버헤드 프레스/,['sh'],['tri']],[/딥스/,['chest','tri'],['sh']],[/플라이|펙덱|크로스/,['chest']],[/프레스|벤치/,['chest'],['sh','tri']]];
 
-// 남자 몸 근육 그림: 몸 가운데를 x=0으로 둔 오른쪽 절반만 그리고 좌우로 뒤집어 쓴다. [부위, 모양] (부위 없음 = 색이 바뀌지 않는 근육)
-const BODY_SKIN='M0,48 L11,50 C11,62 12,68 17,72 C27,77 40,78 49,85 C59,92 62,104 62,118 C64,132 67,144 68,156 C72,172 76,188 77,204 C80,212 83,222 81,231 C79,241 73,243 70,236 C66,228 65,217 65,207 C59,194 54,178 53,162 C50,150 48,138 47,126 C46,146 40,160 37,176 C35,190 38,202 41,214 C46,238 44,262 39,286 C37,298 38,306 39,318 C41,338 35,362 30,386 C29,396 31,403 37,411 C39,418 30,420 20,419 C14,418 15,409 16,400 C16,380 11,356 12,332 C12,318 14,306 12,294 C9,270 4,246 2,226 L0,222';
-const BODY_FOREARM=['','M56,158 C64,154 69,166 73,184 C75,194 74,202 70,204 C64,196 56,176 56,158 Z'];
-const BODY_FRONT=[
- ['','M11,60 C14,70 24,76 37,79 L14,84 C9,77 9,68 11,60 Z'],
- ['chest','M1.5,89 C12,84 25,84 34,91 C42,97 48,106 47,114 C42,126 27,132 14,129 C6,127 1.5,123 1.5,117 Z'],
- ['sh','M38,80 C51,82 61,92 61,112 C60,121 57,122 54,116 C50,106 44,98 36,92 C32,87 34,81 38,80 Z'],
- ['bi','M50,115 C57,119 62,128 63,142 C63,153 58,157 55,150 C51,140 47,126 50,115 Z'],
- BODY_FOREARM,
- ['','M1.5,132 C6,131 12,132 15,134 L15,146 C10,148 5,148 1.5,147 Z'],
- ['','M1.5,149 C6,150 11,150 15,148 L15,162 C10,164 5,164 1.5,163 Z'],
- ['','M1.5,165 C6,166 11,166 15,164 L15,178 C10,180 5,180 1.5,179 Z'],
- ['','M1.5,181 C6,182 11,182 15,180 C15,194 10,204 1.5,211 Z'],
- ['','M18,134 C28,132 38,127 44,123 C43,144 37,160 34,176 C33,186 35,192 37,199 C28,202 19,194 18,180 Z'],
- ['quad','M35,213 C45,232 44,262 37,284 C32,291 31,284 33,275 C38,254 36,236 31,221 C31,215 33,211 35,213 Z'],
- ['quad','M22,221 C32,224 36,244 33,267 C31,280 26,285 22,278 C15,262 13,236 22,221 Z'],
- ['quad','M13,252 C18,266 22,278 22,288 C19,297 13,293 12,282 C10,268 10,256 13,252 Z'],
- ['','M4,224 C12,222 16,228 15,240 C13,250 11,254 9,262 C6,248 4,234 4,224 Z'],
- ['','M20,293 C25,289 31,290 33,295 C34,302 31,307 26,307 C21,307 18,300 20,293 Z'],
- ['','M31,310 C39,322 38,346 31,368 C27,350 26,326 31,310 Z'],
- ['','M15,312 C21,324 23,346 20,366 C14,350 12,330 15,312 Z']
-];
-const BODY_BACK=[
- ['back','M0,60 L9,63 C14,73 26,78 38,81 C26,90 14,106 0,140 Z'],
- ['rear','M39,81 C52,83 61,94 61,112 C59,121 54,117 50,108 C44,100 37,96 32,92 C32,86 35,82 39,81 Z'],
- ['back','M29,94 C38,98 46,106 48,116 C40,120 27,118 18,108 C21,102 25,98 29,94 Z'],
- ['back','M16,111 C24,121 38,124 47,121 C46,142 40,158 32,173 C22,166 10,152 4,138 C8,128 12,119 16,111 Z'],
- ['back','M1.5,144 C10,156 20,168 24,176 C22,187 12,194 1.5,197 Z'],
- ['tri','M50,113 C58,115 64,130 64,146 C63,157 57,155 54,146 C50,134 47,122 50,113 Z'],
- BODY_FOREARM,
- ['','M34,176 C35,186 36,192 38,199 C32,193 24,192 18,193 C25,189 30,183 34,176 Z'],
- ['glute','M1.5,202 C14,193 31,193 39,205 C45,220 38,237 24,239 C10,241 1.5,234 1.5,225 Z'],
- ['ham','M24,243 C34,242 41,243 41,252 C41,270 37,285 32,297 C26,290 22,262 24,243 Z'],
- ['ham','M6,243 C14,244 21,244 21,254 C21,272 20,287 17,297 C12,290 7,262 6,243 Z'],
- ['','M26,305 C37,309 41,328 35,350 C30,357 26,350 25.5,340 Z'],
- ['','M24,305 C14,308 10,328 15,348 C19,357 23,350 24,340 Z']
-];
+// 남자 몸 그림(body-front/back.webp, MakeHuman CC0 인체 모델로 제작) 위에 부위만 색을 입힌다. 좌표는 몸 가운데가 x=0.
+const BODY_PATHS={"front": {"chest": "M1.5,68.0L4.2,64.4L8.1,63.8L12.5,63.5L17.3,62.8L22.5,62.4L27.5,62.5L32.0,63.0L36.3,63.9L40.0,65.5L43.2,68.0L46.0,71.3L48.0,74.5L49.2,77.6L49.7,80.7L49.5,83.8L48.6,86.9L47.1,90.0L45.0,93.0L42.2,95.8L38.7,98.5L35.0,100.8L31.0,102.5L26.8,103.7L22.5,104.5L18.2,104.6L13.9,104.3L10.0,103.5L6.6,103.2L3.6,102.6L1.5,99.0L0.5,89.6L0.4,77.4Z", "sh": "M40.0,60.0L42.6,59.4L46.5,59.5L50.0,60.2L52.5,61.9L54.6,64.2L56.2,67.0L57.4,70.2L58.1,73.9L58.2,77.5L57.9,81.6L57.1,85.6L56.0,88.0L54.6,87.7L53.0,85.6L51.5,83.0L50.2,79.9L49.0,76.3L47.5,73.0L45.4,70.2L43.0,67.8L41.2,65.5L40.0,63.3L39.4,61.3ZM51.5,59.5L53.8,59.8L57.8,61.4L61.2,63.5L63.4,66.1L65.1,69.2L66.2,72.5L66.8,75.8L66.9,79.2L66.5,82.5L65.7,85.8L64.5,89.0L63.2,91.5L61.9,93.5L60.4,94.8L59.2,94.2L58.7,90.7L58.5,85.3L58.2,80.0L57.8,75.4L57.4,70.9L56.5,67.0L54.5,63.7L52.2,60.9Z", "bi": "M52.5,87.5L54.4,87.6L57.1,89.2L59.5,91.2L61.4,93.8L63.1,96.8L64.5,100.0L65.5,103.3L66.2,106.8L66.5,110.0L66.3,113.0L65.6,115.7L64.5,117.5L62.9,118.3L60.9,118.1L59.0,117.0L57.4,114.6L56.0,111.1L54.8,107.5L53.5,103.8L52.4,99.9L51.8,96.2L51.5,92.7L51.6,89.4Z", "fore": "M63.8,120.0L65.0,117.5L68.1,117.3L71.2,118.8L73.8,122.2L76.4,127.3L78.8,132.5L80.7,137.5L82.5,142.6L83.8,147.5L84.7,152.4L85.1,156.9L85.0,160.0L84.1,161.2L82.5,160.8L80.5,158.8L78.1,154.7L75.4,148.9L72.5,142.5L69.0,134.7L65.5,126.2ZM55.5,123.0L57.0,121.3L59.3,120.5L62.0,121.8L64.9,126.3L68.1,133.1L71.2,140.0L74.5,147.4L77.7,154.9L79.5,160.0L79.2,161.3L77.5,160.1L75.0,157.5L71.6,153.3L67.4,147.7L63.8,142.5L61.0,138.4L58.7,134.6L57.0,131.2L55.8,128.0L55.2,125.1Z", "abs": "M1.2,109.0L3.2,107.6L6.0,107.3L8.8,107.5L11.2,107.8L13.6,108.5L15.2,110.0L16.1,112.8L16.4,116.3L15.8,119.0L14.0,120.3L11.4,120.8L8.8,121.0L6.0,121.4L3.2,121.6L1.2,120.5L0.4,117.1L0.4,112.5ZM1.2,122.8L3.2,122.1L6.0,122.6L8.8,123.0L11.4,122.1L13.9,121.0L15.8,121.2L16.7,124.2L16.9,128.6L16.2,132.0L14.3,133.5L11.5,134.0L8.8,134.2L6.0,134.7L3.2,134.8L1.2,133.8L0.4,130.4L0.4,126.0ZM1.2,136.0L3.2,135.4L6.0,135.9L8.8,136.2L11.5,135.3L14.3,134.1L16.2,134.2L16.9,137.2L16.7,141.6L15.8,145.0L13.9,146.4L11.4,146.8L8.8,147.0L6.0,147.4L3.2,147.5L1.2,146.5L0.4,143.3L0.4,139.1ZM1.8,157.0L1.7,152.8L1.6,150.3L2.2,148.8L4.0,148.4L6.3,148.9L8.8,149.2L11.3,148.2L13.8,146.8L15.5,147.2L15.9,150.8L15.5,156.1L14.5,161.2L13.0,165.7L10.9,170.1L8.8,173.8L6.2,177.5L3.6,180.7L1.8,180.5L1.2,174.3L1.5,164.8Z", "quad": "M25.0,192.5L27.5,193.0L30.2,195.9L32.5,200.0L34.2,204.9L35.5,210.9L36.2,217.5L36.3,224.8L35.8,232.7L35.0,240.0L34.0,246.6L32.6,252.6L31.2,257.5L29.9,261.5L28.4,264.4L27.0,265.0L25.6,262.7L24.3,258.1L23.0,252.5L21.6,245.7L20.4,237.9L19.5,230.0L19.2,222.2L19.4,214.4L20.0,207.5L21.2,201.1L23.0,195.6ZM40.0,192.5L41.7,195.3L43.7,202.5L45.2,210.0L46.1,216.4L46.5,223.1L46.5,230.0L46.2,237.5L45.6,245.3L44.8,252.5L43.8,259.3L42.6,265.5L41.2,270.0L39.5,272.6L37.7,273.5L36.2,272.5L35.5,269.1L35.1,263.7L35.2,257.5L36.1,250.5L37.4,242.6L38.2,235.0L38.2,228.2L37.8,221.8L37.8,215.0L38.2,206.2L38.9,197.1ZM15.5,232.5L16.9,234.4L18.8,239.5L20.5,245.0L21.9,249.8L23.2,254.9L24.5,260.0L25.9,265.2L27.2,270.4L28.0,275.0L28.1,279.1L27.8,282.6L27.0,285.0L25.6,286.3L23.8,286.5L22.0,285.0L20.4,281.3L18.9,275.9L17.5,270.0L16.1,263.6L14.8,256.7L14.0,250.0L14.0,242.9L14.6,236.0Z", "calf": "M28.0,302.5L29.3,302.3L31.0,304.4L32.5,307.5L33.7,311.6L34.7,316.8L35.2,322.5L35.2,329.8L34.8,337.7L34.0,342.5L32.7,342.4L31.1,339.3L29.8,335.0L28.8,329.8L28.0,323.5L27.5,317.5L27.3,311.6L27.4,305.9ZM49.2,302.5L51.1,304.2L53.8,310.8L55.8,317.5L56.5,322.4L56.6,327.3L56.2,332.5L55.4,339.4L54.2,346.7L53.0,350.0L52.0,347.2L51.0,340.6L50.2,332.5L49.5,321.8L49.0,309.6Z"}, "back": {"back": "M0.8,41.2L3.2,35.7L6.6,38.7L9.5,42.5L10.9,45.2L11.8,48.7L13.8,51.8L17.5,53.6L22.3,54.8L27.5,56.0L34.1,57.1L41.1,58.1L45.0,59.5L43.8,61.4L39.6,63.7L35.0,66.0L30.5,68.0L25.6,70.1L21.2,73.0L17.9,77.2L15.1,82.4L12.5,88.0L10.0,94.6L7.6,101.6L5.5,107.5L3.6,114.3L1.9,119.9L0.8,116.2L0.1,94.6L-0.1,63.7ZM23.8,75.5L26.9,72.9L31.0,70.8L35.0,70.0L38.6,70.9L42.0,73.0L45.0,75.5L47.6,78.2L49.7,81.3L50.8,84.2L50.5,87.0L49.2,89.6L47.0,91.2L43.7,91.7L39.4,91.3L35.0,90.5L29.9,89.7L24.7,88.5L21.2,86.5L20.6,83.1L21.7,79.0ZM11.2,106.2L12.7,100.5L14.9,95.3L18.0,92.0L22.4,91.6L27.6,93.0L32.5,94.2L36.9,94.3L41.0,94.1L44.0,94.5L45.5,96.0L45.9,98.1L45.8,100.5L45.3,103.1L44.3,106.1L43.0,109.5L41.3,113.7L39.2,118.3L37.0,122.5L34.8,125.9L32.6,128.9L30.2,131.8L27.9,134.9L25.4,138.0L23.0,140.0L20.6,140.8L18.4,140.5L16.2,139.0L14.3,135.9L12.5,131.5L11.2,126.2L10.6,119.9L10.6,112.8Z", "rear": "M42.5,60.2L45.7,59.5L49.8,59.4L53.8,60.0L57.1,61.2L60.2,63.2L62.8,65.8L64.5,69.2L65.6,73.4L66.2,77.5L66.3,81.5L65.9,85.5L65.0,88.8L63.7,91.5L62.0,93.5L60.2,94.0L58.7,92.1L57.2,88.6L55.5,85.0L53.5,81.9L51.2,78.6L48.8,75.5L45.6,72.4L42.2,69.3L40.0,66.5L39.7,64.0L40.6,61.8Z", "tri": "M51.5,92.0L53.5,92.2L56.3,94.2L58.8,96.8L60.4,100.0L61.8,103.8L62.5,107.5L62.6,110.9L62.1,114.1L61.2,116.2L59.9,117.0L58.2,116.6L56.5,115.0L54.9,111.6L53.4,106.9L52.2,102.5L51.4,98.3L51.0,94.3ZM62.2,91.8L63.5,91.8L65.6,95.0L67.5,98.8L69.0,102.7L70.4,107.2L71.0,111.2L70.5,114.6L69.3,117.5L68.0,118.8L66.7,118.2L65.4,116.2L64.2,112.5L63.2,105.6L62.3,97.1Z", "fore": "M61.2,123.0L63.6,120.8L67.5,119.7L71.2,120.5L74.3,123.9L77.1,129.1L79.5,135.0L81.7,141.7L83.5,149.1L84.5,155.0L84.5,159.1L83.6,161.7L82.2,162.0L80.3,158.7L77.8,153.0L75.0,147.5L71.8,143.2L68.4,139.1L65.5,135.0L63.2,130.6L61.4,126.3ZM56.0,123.0L56.6,121.9L58.2,122.9L60.2,125.5L62.8,130.1L65.7,136.3L68.8,142.5L72.2,149.1L75.6,155.7L77.5,160.0L77.1,160.8L75.1,159.2L72.5,156.2L69.0,151.8L64.8,145.9L61.2,140.0L58.7,133.7L56.8,127.2Z", "glute": "M1.5,168.0L4.2,165.3L8.2,163.9L12.5,163.0L17.1,162.3L22.0,162.1L26.2,162.5L29.5,163.7L32.1,165.6L34.0,168.0L35.3,171.1L35.9,174.7L35.8,178.8L35.0,183.4L33.6,188.4L31.2,192.5L27.7,195.5L23.3,197.6L18.8,198.8L13.9,198.9L8.9,198.1L5.0,196.2L2.9,193.4L2.0,189.5L1.5,185.0L0.8,179.3L0.6,173.0Z", "ham": "M25.5,203.0L28.5,198.2L33.3,197.6L37.5,199.2L40.5,202.7L42.9,208.3L44.5,215.0L45.0,222.6L44.7,231.3L44.0,240.0L43.0,249.1L41.6,258.1L40.0,265.0L38.3,269.3L36.4,271.3L34.5,270.0L32.7,264.5L30.9,255.7L29.2,245.0L27.3,230.8L25.5,214.8ZM7.5,208.0L11.2,203.9L16.7,201.9L21.2,203.0L23.5,208.1L24.6,216.3L25.5,225.0L26.4,234.0L27.1,243.7L27.2,252.5L27.0,261.0L26.2,268.7L25.0,272.5L23.2,270.5L20.9,264.5L18.5,257.5L15.8,249.9L12.9,241.2L10.5,232.5L8.5,223.6L7.1,214.7Z", "calf": "M41.5,298.0L43.7,295.8L47.0,297.8L50.0,301.8L52.5,307.4L54.7,315.0L56.0,322.5L56.1,329.6L55.4,336.6L54.0,342.5L51.8,347.7L48.9,351.8L46.5,352.5L44.9,348.6L43.7,341.4L42.8,332.5L41.8,320.7L41.1,307.2ZM29.2,300.5L32.4,297.1L36.4,295.6L39.5,298.0L40.7,306.4L41.0,318.7L40.8,330.0L40.2,339.8L39.2,348.7L37.8,353.8L35.6,353.0L33.1,348.4L31.0,342.5L29.5,335.7L28.4,327.7L27.8,320.0L27.6,312.6L27.9,305.6Z"}};
 function BodyMap({names}){
  const a=new Set(),b=new Set();
  names.forEach(n=>{const r=RULES.find(x=>x[0].test(n));if(r){r[1].forEach(m=>a.add(m));r[2]?.forEach(m=>b.add(m))}});
  const sub=[...b].filter(m=>!a.has(m));
- const c=m=>a.has(m)?'#ea580c':b.has(m)?'#fdba74':'#cfc8c2';
- const half=list=><g>
-  <path d={BODY_SKIN} fill="url(#bmSkin)" stroke="#8d8580" strokeWidth="0.8"/>
-  {list.map(([m,d],i)=><g key={i}><path d={d} fill={c(m)} stroke={a.has(m)?'#9a3412':b.has(m)?'#c2703a':'#9c948e'} strokeWidth="0.7" strokeLinejoin="round"/><path d={d} fill="url(#bmVol)"/></g>)}
- </g>;
- const body=(x,list,front)=><g transform={`translate(${x},0)`}>
-  {half(list)}<g transform="scale(-1,1)">{half(list)}</g>
-  {front&&<path d="M-38,203 C-26,203 -12,209 0,212 C12,209 26,203 38,203 C41,210 42,217 42,224 C30,221 14,226 0,234 C-14,226 -30,221 -42,224 C-42,217 -41,210 -38,203 Z" fill="#52525b"/>}
-  <path d="M0,4 C13,4 20,14 19,29 C22,28 22,37 18,39 C16,50 9,60 0,60 C-9,60 -16,50 -18,39 C-22,37 -22,28 -19,29 C-20,14 -13,4 0,4 Z" fill="url(#bmHead)" stroke="#8d8580" strokeWidth="0.8"/>
-  {front?<g fill="none" stroke="#7b736e" strokeWidth="1" strokeLinecap="round">
-   <path d="M-19,29 C-21,10 -11,2 1,2 C13,2 21,11 19,29 C17,24 16,20 14,17 C6,20 -6,19 -13,16 C-16,20 -17,24 -19,29 Z" fill="#3f3f46" stroke="none"/>
-   <path d="M-12,28 C-9,26 -6,26 -4,28 M4,28 C6,26 9,26 12,28" strokeWidth="1.5"/><path d="M-10,32.5 H-5.5 M5.5,32.5 H10 M0,33 L-2,41 H2 M-5,48 C-2,50 2,50 5,48"/></g>
-  :<path d="M-19,30 C-21,10 -11,2 0,2 C11,2 21,10 19,30 C18,40 15,47 10,49 C4,47 -4,47 -10,49 C-15,47 -18,40 -19,30 Z" fill="#3f3f46"/>}
- </g>;
- return <div><svg viewBox="0 0 360 430" className="w-full max-w-[340px] mx-auto" role="img" aria-label="남자 몸 앞뒤 자극 부위 그림">
-  <defs>
-   <linearGradient id="bmSkin" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="80" y2="0"><stop offset="0" stopColor="#ece7e3"/><stop offset="0.6" stopColor="#d8d1cb"/><stop offset="1" stopColor="#b9b0a9"/></linearGradient>
-   <radialGradient id="bmHead" cx="0.45" cy="0.4" r="0.65"><stop offset="0" stopColor="#f1ece8"/><stop offset="1" stopColor="#c2b9b2"/></radialGradient>
-   <radialGradient id="bmVol" cx="0.4" cy="0.35" r="0.75"><stop offset="0" stopColor="#fff" stopOpacity="0.42"/><stop offset="0.55" stopColor="#fff" stopOpacity="0"/><stop offset="1" stopColor="#000" stopOpacity="0.2"/></radialGradient>
-  </defs>
-  {body(90,BODY_FRONT,true)}{body(270,BODY_BACK,false)}
-  <text x="6" y="16" fontSize="13" fill="#71717a">앞</text><text x="186" y="16" fontSize="13" fill="#71717a">뒤</text></svg>
-  <p className="text-xs text-center text-zinc-600 mt-1"><b className="text-orange-600">주자극</b> {[...a].map(m=>MN[m]).join(', ')||'없음'}{sub.length>0&&' / 보조 '+sub.map(m=>MN[m]).join(', ')}</p></div>}
+ const side=(k,x)=><g transform={`translate(${x},-33)`}><image href={`body-${k}.webp`} x="-96" y="33" width="192" height="338"/>
+  {Object.entries(BODY_PATHS[k]).filter(([m])=>a.has(m)||b.has(m)).map(([m,d])=>{const f={d,fill:a.has(m)?'#ff3b2f':'#ffa48f'};
+   const both=[1,-1].map(t=><path key={t} {...f} transform={`scale(${t},1)`}/>);
+   return <g key={m} filter="url(#bmSoft)" style={{mixBlendMode:'multiply'}} opacity="0.92">{both}</g>})}</g>;
+ return <div><svg viewBox="0 0 384 338" className="w-full max-w-[360px] mx-auto rounded-xl" style={{background:'#ebedef',isolation:'isolate'}} role="img" aria-label="남자 몸 앞뒤 자극 부위 그림">
+  <defs><filter id="bmSoft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.1"/></filter></defs>
+  {side('front',96)}{side('back',288)}
+  <text x="8" y="18" fontSize="13" fill="#71717a">앞</text><text x="200" y="18" fontSize="13" fill="#71717a">뒤</text></svg>
+  <p className="text-xs text-center text-zinc-600 mt-1"><b className="text-red-600">주자극</b> {[...a].map(m=>MN[m]).join(', ')||'없음'}{sub.length>0&&' / 보조 '+sub.map(m=>MN[m]).join(', ')}</p></div>}
 
 const EX_CODE_MAP={0:'기타 운동',2:'배드민턴',8:'자전거',9:'실내 자전거',10:'크로스핏/서킷',16:'댄스',29:'자유 운동',35:'등산',37:'등산',53:'플랭크/코어',55:'러닝머신/달리기',56:'러닝',57:'러닝머신',64:'스쿼트',68:'계단 오르기',69:'천국의 계단',70:'근력 운동',71:'스트레칭',74:'수영',79:'걷기',80:'역도',83:'요가'};
 const exLabelOf=r=>r.exercise_name||EX_CODE_MAP[Number(r.exercise_type)]||r.title||`운동(${r.exercise_type??'기타'})`;
@@ -810,25 +766,10 @@ function Workout({data,up,startTimer,onAfterRecord,healthData,initDate}){
    if(checked)d.history=[{id:uid(),date,title,vol:0,durationMin:f.min,kcal,source:'cardio_finisher',ex:[f.opt.label],detail},...d.history].slice(0,400);
   });
  };
- const backA=ROUTINE_PRESETS.find(p=>p.title==='등 중심 2분할 A (등+어깨)');
- const backB=ROUTINE_PRESETS.find(p=>p.title==='등 중심 2분할 B (하체+최소 밀기)');
- const hasBack=(data.days||[]).some(d=>/^등 중심 2분할/.test(d.title||''));
- const applyBackDay=(p)=>{if(!p)return;edit(d=>{const nr=makeRoutineFromPreset(p);d.title=nr.title;d.cardio=nr.cardio;d.cardioDone=false;delete d.cardioType;delete d.cardioMin;delete d.cardioInc;delete d.cardioSpeed;d.ex=nr.ex});setCustomMode(false);setTplOpen(false);setNote('')};
- const applyBack4=()=>{if(!backA||!backB)return;up(d=>{d.days=[{...makeRoutineFromPreset(backA),wd:1},{...makeRoutineFromPreset(backB),wd:2},{...makeRoutineFromPreset(backA),wd:4},{...makeRoutineFromPreset(backB),wd:5}]});setDi(0);setCustomMode(false);setTplOpen(false);setDel(false);setNote('등 중심 2분할 4일 루틴(월A·화B·목A·금B)으로 세팅했어요.')};
-
  return <div className="space-y-3">
-  {!hasBack&&<div className="card space-y-2 border-orange-200 bg-orange-50/40">
-   <div className="flex justify-between items-center gap-2">
-    <h3 className="text-sm font-bold text-orange-800">추천 · 등 중심 2분할 (5주 과부하용)</h3>
-    <span className="text-[10px] font-bold text-orange-700 bg-white border border-orange-200 rounded-full px-2 py-0.5 whitespace-nowrap">주 4회</span>
-   </div>
-   <p className="text-[11px] text-zinc-600">A(등·어깨 5종) · B(하체 3 + 최소 가슴·삼두 2) — 월 A / 화 B / 목 A / 금 B, 허리 L5 보호 기준</p>
-   <div className="grid grid-cols-2 gap-1">
-    <button className="btn text-xs" onClick={()=>applyBackDay(backA)}>A를 이 루틴에 적용</button>
-    <button className="btn text-xs" onClick={()=>applyBackDay(backB)}>B를 이 루틴에 적용</button>
-   </div>
-   <button className="btn on w-full text-xs" onClick={applyBack4}>등 중심 2분할 4일 루틴으로 세팅 (기존 4일 루틴 교체)</button>
-  </div>}
+  <div className="card border-orange-200 bg-orange-50/40"><h3 className="text-sm font-bold text-orange-800">등 중심 2분할 · 패션근육</h3>
+   <p className="text-xs text-zinc-700 mt-0.5">목표 골격근 {data.goals?.muscle}kg · 체지방 {data.goals?.fat}% / 등은 많이, 가슴은 유지, 어깨로 넓어 보이게</p>
+   <p className="text-xs text-zinc-600 mt-0.5">1~2회 더 할 수 있을 때 멈추고, 모든 세트가 상한 횟수를 채우면 중량을 올려요.</p></div>
   <div className="grid grid-cols-5 gap-1">
    {data.days.map((d,i)=><button key={i} className={'btn flex-col text-sm !py-1.5 '+(i===safeDi?'on':'')} onClick={()=>{setDi(i);setDel(false);setNote('');setCustomMode(false)}}>D{i+1}<span className={'block text-[10px] '+(i===safeDi?'text-orange-50':'text-zinc-500')}>{WD[wdOf(d,i)]||'미정'}</span></button>)}
    <button className="btn text-sm" onClick={()=>setTplOpen('new')}>+ 날</button>
@@ -836,7 +777,7 @@ function Workout({data,up,startTimer,onAfterRecord,healthData,initDate}){
   <div className="flex gap-1 items-center text-sm text-zinc-700">요일
    <select value={wdOf(day,safeDi)} onChange={v=>{const n=+v.target.value;edit(d=>{d.wd=n})}}><option value={-1}>미정</option>{WD.map((w,i)=><option key={w} value={i}>{w}요일</option>)}</select>
    <select className="flex-1 font-medium" value={customMode||!isPreset?'__custom__':day.title} onChange={v=>{if(v.target.value==='__custom__'){setCustomMode(true);return}applyPreset(v.target.value,false)}}>
-    {['등 중심 2분할','기본 루틴','추천 새 루틴'].map(g=><optgroup key={g} label={g}>{ROUTINE_PRESETS.filter(p=>p.group===g).map(p=><option key={p.title} value={p.title}>{p.title}</option>)}</optgroup>)}
+    {["등 중심 2분할 · 패션근육","골라 쓰는 루틴"].map(g=><optgroup key={g} label={g}>{ROUTINE_PRESETS.filter(p=>p.group===g).map(p=><option key={p.title} value={p.title}>{p.title}</option>)}</optgroup>)}
     <option value="__custom__">직접 입력</option>
    </select>
    {safeDi>=4&&<button className="btn text-xs" onClick={()=>{if(!del){setDel(true);return}up(d=>{d.days.splice(safeDi,1)});setDi(0);setDel(false)}}>{del?'삭제 확인':'삭제'}</button>}
@@ -854,9 +795,9 @@ function Workout({data,up,startTimer,onAfterRecord,healthData,initDate}){
     <h3 className="text-sm font-bold">{tplOpen==='new'?'새 루틴 날 추가':'템플릿 적용'}</h3>
     <button className="btn !min-h-[28px] !px-2 text-xs" onClick={()=>setTplOpen(false)}>닫기</button>
    </div>
-   <div className="grid grid-cols-2 gap-1">
-    {ROUTINE_PRESETS.map(p=><button key={p.title} className="btn text-xs flex-col !items-start !py-1.5" onClick={()=>applyPreset(p.title,tplOpen==='new')}><b>{p.title}</b><span className="text-[10px] text-zinc-500">{p.items.length}종목</span></button>)}
-   </div>
+   {["등 중심 2분할 · 패션근육","골라 쓰는 루틴"].map(g=><div key={g} className="space-y-1"><p className="text-xs font-bold text-zinc-600">{g}</p><div className="grid grid-cols-2 gap-1">
+    {ROUTINE_PRESETS.filter(p=>p.group===g).map(p=><button key={p.title} className="btn text-xs flex-col !items-start !text-left !py-1.5" onClick={()=>applyPreset(p.title,tplOpen==='new')}><b>{p.title}</b><span className="text-[11px] text-zinc-600">{p.items.length}종목 · {p.items.reduce((a,x)=>a+x[3],0)}세트{p.desc?' · '+p.desc:''}</span></button>)}
+   </div></div>)}
   </div>}
   <div className="card"><h3 className="font-bold text-sm text-zinc-800 mb-1">이 루틴의 자극 부위</h3><BodyMap names={day.ex.map(e=>e.name)}/></div>
   <div className="flex gap-1.5 items-center">
@@ -1873,49 +1814,8 @@ const fmtHours=m=>{const t=Math.max(0,Math.round(Number(m)||0));return `${Math.f
 const meanOf=arr=>arr.length?arr.reduce((a,b)=>a+b,0)/arr.length:null;
 const readFileText=f=>f.text?f.text():new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result||''));r.onerror=()=>rej(new Error('파일 읽기 실패'));r.readAsText(f)});
 
-const OVERLOAD_SPLITS={
- 'back2':{label:'등 중심 2분할 (주 4일 · 월A/화B/목A/금B)',days:[
-  {id:'A',title:'Day A · 등 집중 + 측면/후면 어깨',cardio:'인클라인 워킹 경사 8% · 4.5km/h · 20분',items:[
-   {n:'어시스트 풀업 (보조)',r:'upper',part:'광배 너비',assist:true,reps:8,sets:3,inc:5,w4set:true},
-   {n:'체스트 서포티드 티바로우',r:'upper',part:'등 두께 · L5 보호',reps:8,sets:3,inc:5,w4set:true},
-   {n:'랫풀다운',r:'upper',part:'광배 하부·너비',reps:10,sets:3,inc:5,w4set:true},
-   {n:'시티드 케이블 로우',r:'upper',part:'중부 등',reps:10,sets:3,inc:5},
-   {n:'사레레 머신',r:'upper',part:'측면 삼각근',reps:12,sets:4,inc:2.5}
-  ]},
-  {id:'B',title:'Day B · 하체 + 최소 밀기/삼두',cardio:'인클라인 워킹 경사 8% · 4.5km/h · 25분',items:[
-   {n:'레그프레스',r:'lower',part:'허리 지지 하체',reps:10,sets:3,inc:5},
-   {n:'힙 어브덕션',r:'lower',part:'중둔근·골반 안정',reps:12,sets:3,inc:5},
-   {n:'힙 어덕션',r:'lower',part:'내전근',reps:12,sets:3,inc:5},
-   {n:'스미스 인클라인 프레스',r:'upper',part:'가슴 최소 유지',reps:8,sets:3,inc:2.5},
-   {n:'케이블 오버헤드 트라이셉스 익스텐션',r:'upper',part:'삼두 장두',reps:10,sets:3,inc:2.5}
-  ]}
- ],weekDesc:[
-  '1주차 · 기준 세팅·자세 고정 — 각 종목 반복수 하한(8~10회)으로 폼·수축감 고정, RIR 2(2회 여유). 유산소: 인클라인 워킹 경사 8% · 4.5km/h · 15~20분',
-  '2주차 · 반복수 증가 — 같은 중량 유지, 세트당 +1~2회 (8→10회, 10→12회). 유산소 +2~3분',
-  '3주차 · 중량 업 1단계 — 반복수 상한(12회) 달성 종목 +2.5~5kg (어시스트 풀업은 보조 -2.5~5kg), 가슴은 +0~2.5kg만, 다시 8~10회',
-  '4주차 · 볼륨·강도 피크 — 3주차 중량에서 +1~2회 또는 등 핵심 1~2종목(티바로우·풀업/랫풀) +1세트. 유산소 경사 8% · 4.5~5.0km/h × 25~30분',
-  '5주차 · 디로딩·인바디 측정 주간 — 3주차 중량의 80% · 세트 -1로 피로 해소, 요추/관절 점검 후 다음 사이클 재시작'
- ]},
- 'full3':{label:'주 3일 (무분할 전신)',days:[
-  {id:'A',title:'전신 A',items:[{n:'스미스 스쿼트',r:'lower',reps:8,sets:3},{n:'벤치프레스',r:'upper',reps:8,sets:3},{n:'시티드 케이블 로우',r:'upper',reps:10,sets:3}]},
-  {id:'B',title:'전신 B',items:[{n:'루마니안 데드리프트',r:'lower',reps:8,sets:3},{n:'숄더 프레스',r:'upper',reps:10,sets:3},{n:'와이드 랫풀다운',r:'upper',reps:10,sets:3}]},
-  {id:'C',title:'전신 C',items:[{n:'레그프레스',r:'lower',reps:10,sets:3},{n:'스미스 인클라인 프레스',r:'upper',reps:8,sets:3},{n:'티바로우',r:'upper',reps:10,sets:3}]}
- ]},
- 'split4':{label:'주 4일 (상·하체)',days:[
-  {id:'UA',title:'상체 A',items:[{n:'벤치프레스',r:'upper',reps:8,sets:4},{n:'시티드 케이블 로우',r:'upper',reps:10,sets:3},{n:'숄더 프레스',r:'upper',reps:10,sets:3},{n:'케이블 트라이셉스 푸시다운',r:'upper',reps:12,sets:3}]},
-  {id:'LA',title:'하체 A',items:[{n:'스미스 스쿼트',r:'lower',reps:8,sets:4},{n:'루마니안 데드리프트',r:'lower',reps:8,sets:3},{n:'레그프레스',r:'lower',reps:10,sets:3},{n:'힙 어브덕션',r:'lower',reps:15,sets:3}]},
-  {id:'UB',title:'상체 B',items:[{n:'스미스 인클라인 프레스',r:'upper',reps:8,sets:4},{n:'와이드 랫풀다운',r:'upper',reps:10,sets:3},{n:'티바로우',r:'upper',reps:10,sets:3},{n:'EZ바 컬',r:'upper',reps:12,sets:3}]},
-  {id:'LB',title:'하체 B',items:[{n:'스미스 힙 쓰러스트',r:'lower',reps:10,sets:4},{n:'레그 익스텐션',r:'lower',reps:12,sets:3},{n:'레그 컬',r:'lower',reps:12,sets:3},{n:'힙 어덕션',r:'lower',reps:15,sets:3}]}
- ]},
- 'ppl5':{label:'주 5일 (PPL + 상·하)',days:[
-  {id:'P1',title:'Push',items:[{n:'벤치프레스',r:'upper',reps:8,sets:4},{n:'숄더 프레스',r:'upper',reps:10,sets:3},{n:'스미스 인클라인 프레스',r:'upper',reps:10,sets:3},{n:'케이블 트라이셉스 푸시다운',r:'upper',reps:12,sets:3}]},
-  {id:'PL',title:'Pull',items:[{n:'와이드 랫풀다운',r:'upper',reps:10,sets:4},{n:'시티드 케이블 로우',r:'upper',reps:10,sets:3},{n:'티바로우',r:'upper',reps:10,sets:3},{n:'EZ바 컬',r:'upper',reps:12,sets:3}]},
-  {id:'LG',title:'Legs',items:[{n:'스미스 스쿼트',r:'lower',reps:8,sets:4},{n:'루마니안 데드리프트',r:'lower',reps:8,sets:3},{n:'레그프레스',r:'lower',reps:10,sets:3},{n:'힙 어브덕션',r:'lower',reps:15,sets:3}]},
-  {id:'UP',title:'Upper',items:[{n:'스미스 인클라인 프레스',r:'upper',reps:8,sets:4},{n:'티바로우',r:'upper',reps:10,sets:3},{n:'케이블 오버헤드 트라이셉스 익스텐션',r:'upper',reps:12,sets:3},{n:'사레레 머신',r:'upper',reps:15,sets:3}]},
-  {id:'LW',title:'Lower',items:[{n:'스미스 힙 쓰러스트',r:'lower',reps:10,sets:4},{n:'레그 익스텐션',r:'lower',reps:12,sets:3},{n:'레그 컬',r:'lower',reps:12,sets:3},{n:'힙 어덕션',r:'lower',reps:15,sets:3}]}
- ]}
-};
-const DEFAULT_BASE_W={'어시스트 풀업 (보조)':30,'체스트 서포티드 티바로우':20,'랫풀다운':35,'벤치프레스':30,'스미스 스쿼트':40,'스미스 인클라인 프레스':40,'숄더 프레스':20,'시티드 케이블 로우':30,'와이드 랫풀다운':35,'티바로우':20,'루마니안 데드리프트':40,'레그프레스':60,'레그 익스텐션':25,'레그 컬':20,'스미스 힙 쓰러스트':20,'힙 어브덕션':35,'힙 어덕션':35,'EZ바 컬':10,'케이블 트라이셉스 푸시다운':15,'케이블 오버헤드 트라이셉스 익스텐션':15,'사레레 머신':15};
+const OVERLOAD_SPLITS={"fashion2": {"label": "등 중심 2분할 (주 4일 · 월A/화B/목A2/금B2)", "days": [{"id": "A", "title": "Day A · 등 너비 + 이두 (A)", "cardio": "인클라인 워킹 20분", "items": [{"n": "어시스트 풀업 (보조)", "r": "upper", "part": "광배 너비", "reps": 8, "sets": 4, "inc": 5, "assist": true}, {"n": "랫풀다운", "r": "upper", "part": "광배 너비", "reps": 8, "sets": 4, "inc": 5, "w4set": true}, {"n": "체스트 서포티드 티바로우", "r": "upper", "part": "등 두께 · 허리 지지", "reps": 8, "sets": 3, "inc": 5}, {"n": "케이블 암 풀다운", "r": "upper", "part": "광배 하부", "reps": 12, "sets": 3, "inc": 2.5}, {"n": "리버스 펙덱", "r": "upper", "part": "후면 어깨", "reps": 12, "sets": 3, "inc": 2.5}, {"n": "EZ바 컬", "r": "upper", "part": "이두", "reps": 10, "sets": 3, "inc": 2.5}]}, {"id": "B", "title": "Day B · 어깨 + 하체 + 가슴 유지 (B)", "cardio": "인클라인 워킹 20분", "items": [{"n": "사레레 머신", "r": "upper", "part": "측면 어깨", "reps": 12, "sets": 4, "inc": 2.5}, {"n": "숄더 프레스 머신", "r": "upper", "part": "어깨", "reps": 8, "sets": 3, "inc": 2.5}, {"n": "스미스 인클라인 프레스", "r": "upper", "part": "윗가슴 유지", "reps": 8, "sets": 3, "inc": 2.5}, {"n": "레그프레스", "r": "lower", "part": "허벅지", "reps": 10, "sets": 3, "inc": 5}, {"n": "레그 컬 머신", "r": "lower", "part": "허벅지 뒤", "reps": 10, "sets": 3, "inc": 5}, {"n": "케이블 트라이셉스 푸시다운", "r": "upper", "part": "삼두", "reps": 10, "sets": 3, "inc": 2.5}]}, {"id": "A2", "title": "Day A2 · 등 두께 + 이두 (A2)", "cardio": "인클라인 워킹 20분", "items": [{"n": "체스트 서포티드 로우 머신", "r": "upper", "part": "등 두께 · 허리 지지", "reps": 8, "sets": 4, "inc": 5, "w4set": true}, {"n": "뉴트럴 그립 랫풀다운", "r": "upper", "part": "광배", "reps": 8, "sets": 4, "inc": 5}, {"n": "시티드 케이블 로우", "r": "upper", "part": "중부 등", "reps": 10, "sets": 3, "inc": 5}, {"n": "원암 머신 로우 (한쪽)", "r": "upper", "part": "광배 하부", "reps": 10, "sets": 3, "inc": 2.5}, {"n": "케이블 페이스 풀", "r": "upper", "part": "후면 어깨", "reps": 15, "sets": 3, "inc": 2.5}, {"n": "덤벨 해머 컬 (한쪽)", "r": "upper", "part": "이두·전완", "reps": 10, "sets": 3, "inc": 2.5}]}, {"id": "B2", "title": "Day B2 · 어깨 + 하체 + 삼두·코어 (B2)", "cardio": "인클라인 워킹 20분", "items": [{"n": "사레레 머신", "r": "upper", "part": "측면 어깨", "reps": 12, "sets": 4, "inc": 2.5}, {"n": "펙덱 플라이", "r": "upper", "part": "가슴 유지", "reps": 12, "sets": 3, "inc": 2.5}, {"n": "레그 익스텐션 머신", "r": "lower", "part": "허벅지 앞", "reps": 12, "sets": 3, "inc": 5}, {"n": "힙 쓰러스트 머신", "r": "lower", "part": "둔근", "reps": 10, "sets": 3, "inc": 5}, {"n": "케이블 오버헤드 트라이셉스 익스텐션", "r": "upper", "part": "삼두 장두", "reps": 10, "sets": 3, "inc": 2.5}, {"n": "케이블 팔로프 프레스 (한쪽)", "r": "upper", "part": "코어 · 허리 부담 적음", "reps": 10, "sets": 3, "inc": 2.5}]}], "weekDesc": ["1주차 · 기준 — 반복수 하한으로 자세 고정, 2회 여유 남기기", "2주차 · 같은 중량에서 세트당 +2회", "3주차 · 상한 횟수를 채운 종목만 중량 한 단계 올리고 반복수는 하한으로", "4주차 · 3주차 중량에서 +2회, 랫풀다운·체스트 서포티드 로우는 1세트 추가", "5주차 · 회복 주간 — 중량 80%, 세트 1개 줄이고 인바디 측정"]}};
+const DEFAULT_BASE_W={"어시스트 풀업 (보조)": 30, "랫풀다운": 35, "체스트 서포티드 티바로우": 20, "케이블 암 풀다운": 15, "리버스 펙덱": 15, "EZ바 컬": 10, "사레레 머신": 15, "숄더 프레스 머신": 20, "스미스 인클라인 프레스": 40, "레그프레스": 60, "레그 컬 머신": 20, "케이블 트라이셉스 푸시다운": 15, "체스트 서포티드 로우 머신": 30, "뉴트럴 그립 랫풀다운": 35, "시티드 케이블 로우": 30, "원암 머신 로우 (한쪽)": 15, "케이블 페이스 풀": 15, "덤벨 해머 컬 (한쪽)": 8, "펙덱 플라이": 25, "레그 익스텐션 머신": 25, "힙 쓰러스트 머신": 20, "케이블 오버헤드 트라이셉스 익스텐션": 15, "케이블 팔로프 프레스 (한쪽)": 5};
 const roundHalf=v=>Math.round(v*2)/2;
 const progFor=(week,item,baseW)=>{
  const w=Math.max(0,Number(baseW)||0);
@@ -1947,7 +1847,7 @@ function Analytics({data,healthData,healthBusy,healthErr,onRefreshHealth,initDat
  const [csvBusy,setCsvBusy]=useState(false);
  const [drag,setDrag]=useState(false);
  const fileRef=useRef(null);
- const [ov,setOv]=useState(()=>{try{const j=JSON.parse(localStorage.getItem(OVERLOAD_KEY));if(j&&typeof j==='object')return {split:j.split||'back2',weights:j.weights||{},checks:j.checks||{}}}catch(e){}return {split:'back2',weights:{},checks:{}}});
+ const [ov,setOv]=useState(()=>{try{const j=JSON.parse(localStorage.getItem(OVERLOAD_KEY));if(j&&typeof j==='object')return {split:OVERLOAD_SPLITS[j.split]?j.split:'fashion2',weights:j.weights||{},checks:j.checks||{}}}catch(e){}return {split:'fashion2',weights:{},checks:{}}});
  const [week,setWeek]=useState(1);
  const [sleepSel,setSleepSel]=useState('');
  const [wOpen,setWOpen]=useState(()=>!(ov.weights&&Object.keys(ov.weights).length));
@@ -2067,7 +1967,7 @@ function Analytics({data,healthData,healthBusy,healthErr,onRefreshHealth,initDat
  };
  const clearCsv=()=>{setCsv({steps:{},sleep:{},exercise:{},files:[]});try{localStorage.removeItem(CSV_KEY)}catch(e){}setCsvMsg('CSV 오버레이를 지웠어요.');setCsvErr(false)};
 
- const splitDef=OVERLOAD_SPLITS[ov.split]||OVERLOAD_SPLITS.back2;
+ const splitDef=OVERLOAD_SPLITS[ov.split]||OVERLOAD_SPLITS.fashion2;
  const latestW=[...(data?.inbody||[])].sort((a,b)=>b.date.localeCompare(a.date))[0]?.w;
  const bodyW=Number(data?.bodyWeight?.[todayStr]??latestW??65)||65;
  const baseW=item=>{const v=Number(ov.weights?.[item.n]);return v>0?v:(DEFAULT_BASE_W[item.n]??(item.r==='lower'?40:20))};
@@ -2245,7 +2145,7 @@ function Analytics({data,healthData,healthBusy,healthErr,onRefreshHealth,initDat
      <span className="text-[10px] font-bold text-orange-600 bg-orange-50 border border-orange-200 rounded-full px-2 py-0.5 whitespace-nowrap">이중 진행법</span>
     </div>
     <p className="text-[11px] text-zinc-500">1~2주차 반복수 상승 → 3~4주차 중량 증량(상체 +2.5kg / 하체 +5kg) → 5주차 디로딩(중량 80% · 세트 1개 축소)</p>
-    <p className="text-[11px] text-orange-700">루틴 탭의 ‘등 중심 2분할’ 프리셋(A·B)과 같은 종목 구성이에요. 체크리스트·기준 중량은 이 기기에 자동 저장됩니다.</p>
+    <p className="text-[11px] text-orange-700">루틴 탭의 등 중심 2분할과 같은 종목 구성이에요. 체크리스트·기준 중량은 이 기기에 자동 저장됩니다.</p>
     <div className="space-y-1">
      <span className="text-xs font-bold text-zinc-700">분할 선택</span>
      <div className="grid grid-cols-1 gap-1">
