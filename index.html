@@ -1857,6 +1857,8 @@ const linkCardio=(d,list,onlyId)=>{
 const LIFT_MET={normal:3.5,hard:5,min:3,max:5}; // Compendium 02054(8~15회 여러 종목, 휴식 포함) / 휴식이 짧고 힘든 날
 const kindOf=n=>/기타 운동|근력|웨이트|기구|역도|서킷|맨몸/.test(n)?'lift':/걷기|워킹|러닝|런닝|조깅/.test(n)?'foot':/자전거/.test(n)?'bike':/계단|스텝퍼/.test(n)?'stair':/일립티컬/.test(n)?'ellip':/로잉/.test(n)?'row':n;
 const CARDIO_MET={bike:7,stair:9,ellip:5,row:4.8,스트레칭:2.3,요가:2.5,필라테스:3,등산:6,수영:5.8,골프:4.8,배드민턴:5.5,테니스:7.3}; // 앱에 기록이 없는 삼성헬스 운동용
+// 같은 운동인지 비교하는 이름. 인클라인 워킹과 평소 걷기는 다른 운동으로 본다
+const sameKey=n=>cardioId({exercise_name:n})||kindOf(n);
 // 1분당 기초대사(=1 MET). 체지방률이 있으면 제지방량으로(Katch-McArdle), 없으면 체중으로
 const restOf=(data,date)=>{
  const w=weightAt(data,date).w,L=(data.inbody||[]).filter(r=>+r.f>0).sort((a,b)=>a.date.localeCompare(b.date)),b=L.filter(r=>r.date<=date).at(-1)||L[0];
@@ -1866,7 +1868,7 @@ const restOf=(data,date)=>{
 const setCount=x=>Array.isArray(x.detail)&&x.detail.some(e=>cleanSets(e).length)?x.detail.reduce((a,e)=>a+cleanSets(e).length,0):x.vol>0?(x.ex||[1]).length*3:0;
 const dayBurn=(data,health,date,nowMin)=>{
  const R=restOf(data,date),H=(data.history||[]).filter(x=>x.date===date),part=date<today()?1440:date>today()?0:nowMin;
- const S=(health?.recent_exercises||[]).filter(r=>String(r.date||'').slice(0,10)===date).map(r=>({id:r.id,name:healthName(r),min:+r.duration_min||0,kcal:+r.kcal||0,hr:r.hr_count>=3?+r.hr_avg:0}));
+ const S=(health?.recent_exercises||[]).filter(r=>healthDate(r)===date&&!(cardioId(r)&&(data.healthSeen||[]).includes(r.id)&&!H.some(x=>x.healthId===r.id))).map(r=>({id:r.id,name:healthName(r),min:+r.duration_min||0,kcal:+r.kcal||0,hr:r.hr_count>=3?+r.hr_avg:0}));
  const nameOf=x=>healthName({exercise_name:x.ex?.[0]||x.title});
  H.filter(x=>x.source==='samsung_health'&&!S.some(s=>s.id&&s.id===x.healthId||s.name===nameOf(x)&&Math.round(s.min)===x.durationMin)).forEach(x=>S.push({name:nameOf(x),min:+x.durationMin||0}));
  const own=H.filter(x=>x.source!=='samsung_health'),cardio=own.filter(x=>x.durationMin>0),lifts=own.filter(x=>!(x.durationMin>0)&&setCount(x)>0);
@@ -1874,8 +1876,8 @@ const dayBurn=(data,health,date,nowMin)=>{
  // 유산소: 앱 기록이 있으면 그 값을 쓰고, 같은 종류의 삼성헬스 기록은 다시 더하지 않는다
  cardio.forEach(x=>{const n=x.ex?.[0]||x.title,k=kindOf(n);if(k==='foot')footSteps+=x.durationMin*(/러닝$|조깅/.test(n)?150:110);
   rows.push({name:n,min:x.durationMin,kcal:Math.max(0,(+x.kcal||0)-R.min*x.durationMin),src:x.healthId?(x.byWatch?'워치 측정':'삼성헬스 시간'):'앱 기록',note:/경사/.test(x.detail)?String(x.detail).replace(/ · [\d.]+분$/,''):''})});
- const kinds=new Set(cardio.map(x=>kindOf(x.ex?.[0]||x.title)));
- S.filter(s=>kindOf(s.name)!=='lift'&&!kinds.has(kindOf(s.name))).forEach(s=>{
+ const kinds=new Set(cardio.map(x=>sameKey(x.ex?.[0]||x.title)));
+ S.filter(s=>kindOf(s.name)!=='lift'&&!kinds.has(sameKey(s.name))).forEach(s=>{
   const foot=kindOf(s.name)==='foot',inc=s.name==='인클라인 워킹',watch=s.kcal>1.5*R.min*s.min; // 1.5MET도 안 되면 측정이 안 된 것으로 본다
   if(foot&&!inc){rows.push({name:s.name,min:s.min,kcal:0,src:'걸음에 포함'});return}
   if(foot)footSteps+=s.min*110;
@@ -1883,7 +1885,7 @@ const dayBurn=(data,health,date,nowMin)=>{
  // 웨이트: 시간은 삼성헬스, 종목과 세트는 앱. 한 번에 켜 둔 기록이면 그 안의 유산소 시간은 뺀다
  const sets=lifts.reduce((a,x)=>a+setCount(x),0),restSec=n=>(data.days||[]).flatMap(d=>d.ex||[]).find(e=>e.name===n)?.rest||90;
  const est=lifts.reduce((a,x)=>a+(Array.isArray(x.detail)&&x.detail.some(e=>cleanSets(e).length)?x.detail.reduce((b,e)=>b+cleanSets(e).length*(40+restSec(e.name)),0):setCount(x)*130),0)/60;
- const LS=S.filter(s=>kindOf(s.name)==='lift'),sam=LS.reduce((a,s)=>a+s.min,0),inC=cardio.filter(x=>!S.some(s=>kindOf(s.name)===kindOf(x.ex?.[0]||x.title))),inside=inC.reduce((a,x)=>a+x.durationMin,0);
+ const LS=S.filter(s=>kindOf(s.name)==='lift'),sam=LS.reduce((a,s)=>a+s.min,0),inC=cardio.filter(x=>!S.some(s=>sameKey(s.name)===sameKey(x.ex?.[0]||x.title))),inside=inC.reduce((a,x)=>a+x.durationMin,0);
  let min=0,src='',useSam=false,cutC=false;
  if(sam>0){const cut=sam-inside;cutC=!sets||cut>=est*0.6;min=cutC?Math.max(0,cut):sam;src='삼성헬스 시간';useSam=true;
   if(sets&&min<est*0.4){min=est;useSam=false;src='세트 수로 추정 (삼성헬스 기록이 짧음)'}else if(sets&&min>est*3+30){min=est;useSam=false;src='세트 수로 추정 (삼성헬스 기록이 너무 김)'}}
