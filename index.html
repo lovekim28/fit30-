@@ -172,6 +172,7 @@ const normalize=d=>{
  d.history=dedupeHistory(d.history);
  if(d.routineVer!==ROUTINE_VER){d.days=newRoutineDays(d.days);d.routineVer=ROUTINE_VER;d.goals={...(d.goals||{}),muscle:30,fat:15}}
  if(!/^\d{4}-\d{2}-\d{2}$/.test(d.plan?.start||''))d.plan={start:weekStart(addDays(today(),6))};
+ if(d.exOrder!=='big1'){d.days.forEach(x=>{const same=x.recSig===JSON.stringify(doneList(x));x.ex=sortBig(x.ex);if(same)x.recSig=doneSig(x)});d.exOrder='big1'}
  d.goals={...DEFAULT_GOALS,...(d.goals||{})};
  d.quickFoods=Array.isArray(d.quickFoods)?d.quickFoods:DEFAULT_QUICK.map(x=>({...x}));
  d.quickFoods.forEach(q=>{const m=QUICK_MACRO[q.id];if(m&&q.c==null){q.c=m[0];q.f=m[1]}});
@@ -242,7 +243,7 @@ const ROUTINE_PRESETS=[
  {group:"골라 쓰는 루틴",title:"가볍게 회복",desc:"피로하거나 회복 주간, 평소보다 가볍게",cardio:"인클라인 워킹 20분",items:[["케이블 암 풀다운", 10, 15, 2, 15, 20, 60], ["시티드 케이블 로우", 20, 15, 2, 12, 15, 60], ["케이블 페이스 풀", 10, 15, 2, 15, 20, 60], ["사레레 머신", 7.5, 15, 2, 15, 20, 60], ["데드버그", 0, 10, 3, 8, 12, 45]]}
 ];
 const ROUTINE_VER='fashion2-1';
-const makeRoutineFromPreset=p=>({title:p.title,cardio:p.cardio,ex:p.items.map(it=>ex(...it))});
+const makeRoutineFromPreset=p=>({title:p.title,cardio:p.cardio,ex:sortBig(p.items.map(it=>ex(...it)))});
 const newRoutineDays=old=>{const w={};(old||[]).forEach(d=>(d.ex||[]).forEach(e=>{const v=(e.sets||[]).map(s=>Number(s.w)).filter(n=>n>0);if(v.length&&w[e.name]==null)w[e.name]=v[0]}));
  return ROUTINE_PRESETS.slice(0,4).map((p,i)=>{const r=makeRoutineFromPreset(p);r.wd=[1,2,4,5][i];r.ex.forEach(e=>{if(w[e.name]!=null)e.sets.forEach(s=>{s.w=w[e.name]})});return r})};
 const FINISHER_OPTIONS=[
@@ -290,19 +291,49 @@ const RULES=[[/크런치|레그레이즈|플랭크|팔로프|데드버그/,['abs
 
 // 남자 몸 그림(body-front/back.webp, MakeHuman CC0 인체 모델로 제작) 위에 부위만 색을 입힌다. 좌표는 몸 가운데가 x=0.
 const BODY_PATHS={"front": {"chest": "M1.5,68.0L4.2,64.4L8.1,63.8L12.5,63.5L17.3,62.8L22.5,62.4L27.5,62.5L32.0,63.0L36.3,63.9L40.0,65.5L43.2,68.0L46.0,71.3L48.0,74.5L49.2,77.6L49.7,80.7L49.5,83.8L48.6,86.9L47.1,90.0L45.0,93.0L42.2,95.8L38.7,98.5L35.0,100.8L31.0,102.5L26.8,103.7L22.5,104.5L18.2,104.6L13.9,104.3L10.0,103.5L6.6,103.2L3.6,102.6L1.5,99.0L0.5,89.6L0.4,77.4Z", "sh": "M40.0,60.0L42.6,59.4L46.5,59.5L50.0,60.2L52.5,61.9L54.6,64.2L56.2,67.0L57.4,70.2L58.1,73.9L58.2,77.5L57.9,81.6L57.1,85.6L56.0,88.0L54.6,87.7L53.0,85.6L51.5,83.0L50.2,79.9L49.0,76.3L47.5,73.0L45.4,70.2L43.0,67.8L41.2,65.5L40.0,63.3L39.4,61.3ZM51.5,59.5L53.8,59.8L57.8,61.4L61.2,63.5L63.4,66.1L65.1,69.2L66.2,72.5L66.8,75.8L66.9,79.2L66.5,82.5L65.7,85.8L64.5,89.0L63.2,91.5L61.9,93.5L60.4,94.8L59.2,94.2L58.7,90.7L58.5,85.3L58.2,80.0L57.8,75.4L57.4,70.9L56.5,67.0L54.5,63.7L52.2,60.9Z", "bi": "M52.5,87.5L54.4,87.6L57.1,89.2L59.5,91.2L61.4,93.8L63.1,96.8L64.5,100.0L65.5,103.3L66.2,106.8L66.5,110.0L66.3,113.0L65.6,115.7L64.5,117.5L62.9,118.3L60.9,118.1L59.0,117.0L57.4,114.6L56.0,111.1L54.8,107.5L53.5,103.8L52.4,99.9L51.8,96.2L51.5,92.7L51.6,89.4Z", "fore": "M63.8,120.0L65.0,117.5L68.1,117.3L71.2,118.8L73.8,122.2L76.4,127.3L78.8,132.5L80.7,137.5L82.5,142.6L83.8,147.5L84.7,152.4L85.1,156.9L85.0,160.0L84.1,161.2L82.5,160.8L80.5,158.8L78.1,154.7L75.4,148.9L72.5,142.5L69.0,134.7L65.5,126.2ZM55.5,123.0L57.0,121.3L59.3,120.5L62.0,121.8L64.9,126.3L68.1,133.1L71.2,140.0L74.5,147.4L77.7,154.9L79.5,160.0L79.2,161.3L77.5,160.1L75.0,157.5L71.6,153.3L67.4,147.7L63.8,142.5L61.0,138.4L58.7,134.6L57.0,131.2L55.8,128.0L55.2,125.1Z", "abs": "M1.2,109.0L3.2,107.6L6.0,107.3L8.8,107.5L11.2,107.8L13.6,108.5L15.2,110.0L16.1,112.8L16.4,116.3L15.8,119.0L14.0,120.3L11.4,120.8L8.8,121.0L6.0,121.4L3.2,121.6L1.2,120.5L0.4,117.1L0.4,112.5ZM1.2,122.8L3.2,122.1L6.0,122.6L8.8,123.0L11.4,122.1L13.9,121.0L15.8,121.2L16.7,124.2L16.9,128.6L16.2,132.0L14.3,133.5L11.5,134.0L8.8,134.2L6.0,134.7L3.2,134.8L1.2,133.8L0.4,130.4L0.4,126.0ZM1.2,136.0L3.2,135.4L6.0,135.9L8.8,136.2L11.5,135.3L14.3,134.1L16.2,134.2L16.9,137.2L16.7,141.6L15.8,145.0L13.9,146.4L11.4,146.8L8.8,147.0L6.0,147.4L3.2,147.5L1.2,146.5L0.4,143.3L0.4,139.1ZM1.8,157.0L1.7,152.8L1.6,150.3L2.2,148.8L4.0,148.4L6.3,148.9L8.8,149.2L11.3,148.2L13.8,146.8L15.5,147.2L15.9,150.8L15.5,156.1L14.5,161.2L13.0,165.7L10.9,170.1L8.8,173.8L6.2,177.5L3.6,180.7L1.8,180.5L1.2,174.3L1.5,164.8Z", "quad": "M25.0,192.5L27.5,193.0L30.2,195.9L32.5,200.0L34.2,204.9L35.5,210.9L36.2,217.5L36.3,224.8L35.8,232.7L35.0,240.0L34.0,246.6L32.6,252.6L31.2,257.5L29.9,261.5L28.4,264.4L27.0,265.0L25.6,262.7L24.3,258.1L23.0,252.5L21.6,245.7L20.4,237.9L19.5,230.0L19.2,222.2L19.4,214.4L20.0,207.5L21.2,201.1L23.0,195.6ZM40.0,192.5L41.7,195.3L43.7,202.5L45.2,210.0L46.1,216.4L46.5,223.1L46.5,230.0L46.2,237.5L45.6,245.3L44.8,252.5L43.8,259.3L42.6,265.5L41.2,270.0L39.5,272.6L37.7,273.5L36.2,272.5L35.5,269.1L35.1,263.7L35.2,257.5L36.1,250.5L37.4,242.6L38.2,235.0L38.2,228.2L37.8,221.8L37.8,215.0L38.2,206.2L38.9,197.1ZM15.5,232.5L16.9,234.4L18.8,239.5L20.5,245.0L21.9,249.8L23.2,254.9L24.5,260.0L25.9,265.2L27.2,270.4L28.0,275.0L28.1,279.1L27.8,282.6L27.0,285.0L25.6,286.3L23.8,286.5L22.0,285.0L20.4,281.3L18.9,275.9L17.5,270.0L16.1,263.6L14.8,256.7L14.0,250.0L14.0,242.9L14.6,236.0Z", "calf": "M28.0,302.5L29.3,302.3L31.0,304.4L32.5,307.5L33.7,311.6L34.7,316.8L35.2,322.5L35.2,329.8L34.8,337.7L34.0,342.5L32.7,342.4L31.1,339.3L29.8,335.0L28.8,329.8L28.0,323.5L27.5,317.5L27.3,311.6L27.4,305.9ZM49.2,302.5L51.1,304.2L53.8,310.8L55.8,317.5L56.5,322.4L56.6,327.3L56.2,332.5L55.4,339.4L54.2,346.7L53.0,350.0L52.0,347.2L51.0,340.6L50.2,332.5L49.5,321.8L49.0,309.6Z"}, "back": {"back": "M0.8,41.2L3.2,35.7L6.6,38.7L9.5,42.5L10.9,45.2L11.8,48.7L13.8,51.8L17.5,53.6L22.3,54.8L27.5,56.0L34.1,57.1L41.1,58.1L45.0,59.5L43.8,61.4L39.6,63.7L35.0,66.0L30.5,68.0L25.6,70.1L21.2,73.0L17.9,77.2L15.1,82.4L12.5,88.0L10.0,94.6L7.6,101.6L5.5,107.5L3.6,114.3L1.9,119.9L0.8,116.2L0.1,94.6L-0.1,63.7ZM23.8,75.5L26.9,72.9L31.0,70.8L35.0,70.0L38.6,70.9L42.0,73.0L45.0,75.5L47.6,78.2L49.7,81.3L50.8,84.2L50.5,87.0L49.2,89.6L47.0,91.2L43.7,91.7L39.4,91.3L35.0,90.5L29.9,89.7L24.7,88.5L21.2,86.5L20.6,83.1L21.7,79.0ZM11.2,106.2L12.7,100.5L14.9,95.3L18.0,92.0L22.4,91.6L27.6,93.0L32.5,94.2L36.9,94.3L41.0,94.1L44.0,94.5L45.5,96.0L45.9,98.1L45.8,100.5L45.3,103.1L44.3,106.1L43.0,109.5L41.3,113.7L39.2,118.3L37.0,122.5L34.8,125.9L32.6,128.9L30.2,131.8L27.9,134.9L25.4,138.0L23.0,140.0L20.6,140.8L18.4,140.5L16.2,139.0L14.3,135.9L12.5,131.5L11.2,126.2L10.6,119.9L10.6,112.8Z", "rear": "M42.5,60.2L45.7,59.5L49.8,59.4L53.8,60.0L57.1,61.2L60.2,63.2L62.8,65.8L64.5,69.2L65.6,73.4L66.2,77.5L66.3,81.5L65.9,85.5L65.0,88.8L63.7,91.5L62.0,93.5L60.2,94.0L58.7,92.1L57.2,88.6L55.5,85.0L53.5,81.9L51.2,78.6L48.8,75.5L45.6,72.4L42.2,69.3L40.0,66.5L39.7,64.0L40.6,61.8Z", "tri": "M51.5,92.0L53.5,92.2L56.3,94.2L58.8,96.8L60.4,100.0L61.8,103.8L62.5,107.5L62.6,110.9L62.1,114.1L61.2,116.2L59.9,117.0L58.2,116.6L56.5,115.0L54.9,111.6L53.4,106.9L52.2,102.5L51.4,98.3L51.0,94.3ZM62.2,91.8L63.5,91.8L65.6,95.0L67.5,98.8L69.0,102.7L70.4,107.2L71.0,111.2L70.5,114.6L69.3,117.5L68.0,118.8L66.7,118.2L65.4,116.2L64.2,112.5L63.2,105.6L62.3,97.1Z", "fore": "M61.2,123.0L63.6,120.8L67.5,119.7L71.2,120.5L74.3,123.9L77.1,129.1L79.5,135.0L81.7,141.7L83.5,149.1L84.5,155.0L84.5,159.1L83.6,161.7L82.2,162.0L80.3,158.7L77.8,153.0L75.0,147.5L71.8,143.2L68.4,139.1L65.5,135.0L63.2,130.6L61.4,126.3ZM56.0,123.0L56.6,121.9L58.2,122.9L60.2,125.5L62.8,130.1L65.7,136.3L68.8,142.5L72.2,149.1L75.6,155.7L77.5,160.0L77.1,160.8L75.1,159.2L72.5,156.2L69.0,151.8L64.8,145.9L61.2,140.0L58.7,133.7L56.8,127.2Z", "glute": "M1.5,168.0L4.2,165.3L8.2,163.9L12.5,163.0L17.1,162.3L22.0,162.1L26.2,162.5L29.5,163.7L32.1,165.6L34.0,168.0L35.3,171.1L35.9,174.7L35.8,178.8L35.0,183.4L33.6,188.4L31.2,192.5L27.7,195.5L23.3,197.6L18.8,198.8L13.9,198.9L8.9,198.1L5.0,196.2L2.9,193.4L2.0,189.5L1.5,185.0L0.8,179.3L0.6,173.0Z", "ham": "M25.5,203.0L28.5,198.2L33.3,197.6L37.5,199.2L40.5,202.7L42.9,208.3L44.5,215.0L45.0,222.6L44.7,231.3L44.0,240.0L43.0,249.1L41.6,258.1L40.0,265.0L38.3,269.3L36.4,271.3L34.5,270.0L32.7,264.5L30.9,255.7L29.2,245.0L27.3,230.8L25.5,214.8ZM7.5,208.0L11.2,203.9L16.7,201.9L21.2,203.0L23.5,208.1L24.6,216.3L25.5,225.0L26.4,234.0L27.1,243.7L27.2,252.5L27.0,261.0L26.2,268.7L25.0,272.5L23.2,270.5L20.9,264.5L18.5,257.5L15.8,249.9L12.9,241.2L10.5,232.5L8.5,223.6L7.1,214.7Z", "calf": "M41.5,298.0L43.7,295.8L47.0,297.8L50.0,301.8L52.5,307.4L54.7,315.0L56.0,322.5L56.1,329.6L55.4,336.6L54.0,342.5L51.8,347.7L48.9,351.8L46.5,352.5L44.9,348.6L43.7,341.4L42.8,332.5L41.8,320.7L41.1,307.2ZM29.2,300.5L32.4,297.1L36.4,295.6L39.5,298.0L40.7,306.4L41.0,318.7L40.8,330.0L40.2,339.8L39.2,348.7L37.8,353.8L35.6,353.0L33.1,348.4L31.0,342.5L29.5,335.7L28.4,327.7L27.8,320.0L27.6,312.6L27.9,305.6Z"}};
-function BodyMap({names:rawNames}){const names=rawNames.map(canon);
- const a=new Set(),b=new Set();
- names.forEach(n=>{const r=RULES.find(x=>x[0].test(n));if(r){r[1].forEach(m=>a.add(m));r[2]?.forEach(m=>b.add(m))}});
- const sub=[...b].filter(m=>!a.has(m));
+// paint: {부위:[색,진하기]}
+function BodyFig({paint,label}){
  const side=(k,x)=><g transform={`translate(${x},-33)`}><image href={`body-${k}.webp`} x="-96" y="33" width="192" height="338"/>
-  {Object.entries(BODY_PATHS[k]).filter(([m])=>a.has(m)||b.has(m)).map(([m,d])=>{const f={d,fill:a.has(m)?'#ff3b2f':'#ffa48f'};
-   const both=[1,-1].map(t=><path key={t} {...f} transform={`scale(${t},1)`}/>);
-   return <g key={m} filter="url(#bmSoft)" style={{mixBlendMode:'multiply'}} opacity="0.92">{both}</g>})}</g>;
- return <div><svg viewBox="0 0 384 338" className="w-full max-w-[360px] mx-auto rounded-xl" style={{background:'#ebedef',isolation:'isolate'}} role="img" aria-label="남자 몸 앞뒤 자극 부위 그림">
+  {Object.entries(BODY_PATHS[k]).filter(([m])=>paint[m]).map(([m,d])=><g key={m} data-muscle={m} filter="url(#bmSoft)" style={{mixBlendMode:'multiply',transition:'opacity .6s'}} opacity={paint[m][1]}>{[1,-1].map(t=><path key={t} d={d} fill={paint[m][0]} style={{transition:'fill .6s'}} transform={`scale(${t},1)`}/>)}</g>)}</g>;
+ return <svg viewBox="0 0 384 338" className="w-full max-w-[360px] mx-auto rounded-xl" style={{background:'#ebedef',isolation:'isolate'}} role="img" aria-label={label}>
   <defs><filter id="bmSoft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.1"/></filter></defs>
   {side('front',96)}{side('back',288)}
-  <text x="8" y="18" fontSize="13" fill="#71717a">앞</text><text x="200" y="18" fontSize="13" fill="#71717a">뒤</text></svg>
+  <text x="8" y="18" fontSize="13" fill="#71717a">앞</text><text x="200" y="18" fontSize="13" fill="#71717a">뒤</text></svg>;
+}
+const musclesOf=n=>{const r=RULES.find(x=>x[0].test(canon(n||'')));return [r?.[1]||[],r?.[2]||[]]};
+function BodyMap({names}){
+ const a=new Set(names.flatMap(n=>musclesOf(n)[0])),sub=[...new Set(names.flatMap(n=>musclesOf(n)[1]))].filter(m=>!a.has(m)),paint={};
+ sub.forEach(m=>{paint[m]=['#ffa48f',0.92]});a.forEach(m=>{paint[m]=['#ff3b2f',0.92]});
+ return <div><BodyFig paint={paint} label="남자 몸 앞뒤 자극 부위 그림"/>
   <p className="text-xs text-center text-zinc-600 mt-1"><b className="text-red-600">주자극</b> {[...a].map(m=>MN[m]).join(', ')||'없음'}{sub.length>0&&' / 보조 '+sub.map(m=>MN[m]).join(', ')}</p></div>}
+// 오늘 할 부위(하늘색)와 실제로 운동한 부위(빨강, 완료한 세트만큼 진해짐)
+function MuscleDone({day,title,date,history}){
+ const sig=doneSig(day),fresh=sig!=='[]'&&sig!==day.recSig; // fresh: 아직 기록하지 않은 완료 체크
+ const onDay=(history||[]).filter(x=>x.date===date&&x.source!=='cardio_finisher'),rec=onDay.find(x=>x.title===title);
+ const fromRec=x=>Array.isArray(x.detail)&&x.detail.some(e=>Array.isArray(e?.sets))?x.detail.map(e=>[e.name,(e.sets||[]).length]):(x.ex||[]).map(n=>[n,Infinity]); // 세트를 안 적은 기록은 다 한 것으로 본다
+ const mine=fresh?day.ex.map(e=>[e.name,e.sets.filter(s=>s.done).length]).filter(x=>x[1]):rec?fromRec(rec):[];
+ const work=[...mine,...onDay.filter(x=>x!==rec).flatMap(fromRec)];
+ const plan={},did={},aux=new Set();
+ day.ex.forEach(e=>musclesOf(e.name)[0].forEach(m=>{plan[m]=(plan[m]||0)+e.sets.length}));
+ work.forEach(([n,c])=>{const [a,b]=musclesOf(n);a.forEach(m=>{did[m]=(did[m]||0)+c});b.forEach(m=>aux.add(m))});
+ const rate=m=>plan[m]?Math.min(1,(did[m]||0)/plan[m]):did[m]?1:0,paint={};
+ Object.keys(plan).forEach(m=>{paint[m]=['#7fb0e6',0.55]});
+ aux.forEach(m=>{paint[m]=['#ffa48f',0.8]});
+ Object.keys(did).forEach(m=>{paint[m]=['#ff3b2f',0.4+0.52*rate(m)]});
+ const keys=[...new Set([...Object.keys(plan),...Object.keys(did)])].sort((a,b)=>MUSCLE_RANK[a]-MUSCLE_RANK[b]);
+ const total=day.ex.reduce((a,e)=>a+e.sets.length,0),n=Math.min(total,mine.reduce((a,x)=>a+x[1],0)),full=total>0&&n>=total;
+ const names=Object.keys(did).sort((a,b)=>MUSCLE_RANK[a]-MUSCLE_RANK[b]).map(m=>MN[m]).join(', ');
+ return <div className="card space-y-2.5">
+  <div className="flex justify-between items-center gap-2"><h3 className="font-bold text-sm text-zinc-800">운동한 부위 <span className="text-xs font-normal text-zinc-500">{fmtMD(date)}</span></h3>
+   <span className={'text-xs font-bold '+(full?'text-emerald-700':'text-zinc-600')}>{n} / {total}세트{!fresh&&rec?' · 기록됨':''}</span></div>
+  <div className="h-2 bg-zinc-200 rounded-full overflow-hidden"><div className={'h-2 rounded-full transition-all duration-500 '+(full?'bg-emerald-500':'bg-red-500')} style={{width:(total?n/total*100:0)+'%'}}/></div>
+  <BodyFig paint={paint} label={names?'운동한 부위: '+names:'아직 운동한 부위 없음'}/>
+  <div className="flex flex-wrap justify-center gap-1">{keys.map(m=>{const r=rate(m),c=did[m]||0;return <span key={m} className={'text-xs rounded-full border px-2 py-0.5 font-medium '+(r>=1?'bg-red-500 border-red-500 text-white':c?'bg-red-50 border-red-200 text-red-700':'bg-sky-50 border-sky-200 text-sky-800')}>{MN[m]}{plan[m]?(r>=1?' ✓':` ${c}/${plan[m]}`):' ✓'}</span>})}</div>
+  <p className="text-xs text-center text-zinc-600">{full?<b className="text-emerald-700">{date===today()?'오늘':'이 날'} 루틴을 모두 했어요! {names}</b>
+   :names?<span><b className="text-red-600">운동한 부위</b> {names}</span>
+   :sig!=='[]'?"세트의 완료 체크는 지난번 기록이에요. '체크 해제'를 누르고 시작하세요.":'하늘색은 이 루틴으로 할 부위예요. 세트를 완료 체크하면 빨갛게 차올라요.'}</p>
+ </div>;
+}
 
 const exLabelOf=r=>r.exercise_name||r.title||`운동(${r.exercise_type??'기타'})`;
 
@@ -648,7 +679,7 @@ function SuppWeightCard({data,up,date:sel}){
 }
 
 // --- 기존 달력 + 삼성헬스 ---
-function Calendar({data,up,healthData,onRecord}){
+function Calendar({data,up,healthData,onRecord,mapDate}){
  const [sel,setSel]=useState(today());
  const [mon,setMon]=useState(today().slice(0,7));
  const [y,m]=mon.split('-').map(Number);
@@ -698,7 +729,7 @@ function Calendar({data,up,healthData,onRecord}){
     </div>}
    </div>
   ))}
-  {list.length?<BodyMap names={list.flatMap(x=>x.ex||[])}/>:(!hExercises.length&&<p className="text-xs text-zinc-400">이 날은 기록이 없어요.</p>)}
+  {list.length>0&&sel===mapDate?<p className="text-xs text-zinc-500">운동한 부위는 바로 아래 그림에 보여요.</p>:list.length?<BodyMap names={list.flatMap(x=>x.ex||[])}/>:(!hExercises.length&&<p className="text-xs text-zinc-400">이 날은 기록이 없어요.</p>)}
  </div>;
 }
 
@@ -758,13 +789,35 @@ const planTarget=(history,e,info,bodyW)=>{
 };
 const applyTarget=(e,t)=>{e.baseSets=t.base;e.ww=t.ww;e.sets=Array.from({length:t.sets},()=>({w:t.w,r:t.reps,done:false}))};
 // 이미 기록한 체크인지 구분하는 값
-const doneSig=d=>JSON.stringify((d.ex||[]).flatMap(e=>e.sets.filter(s=>s.done).map(s=>[e.name,s.w,s.r])));
+const doneList=d=>(d.ex||[]).flatMap(e=>e.sets.filter(s=>s.done).map(s=>[e.name,s.w,s.r]));
+const doneSig=d=>JSON.stringify(doneList(d).map(x=>JSON.stringify(x)).sort()); // 종목 순서를 바꿔도 같은 값
+// 대근육부터: 등 → 하체 → 가슴 → 어깨 → 팔 → 종아리·복근. 같은 부위는 여러 관절을 쓰는 종목 먼저, 나머지는 원래 순서
+const MUSCLE_RANK={back:0,quad:1,glute:1,ham:1,chest:2,sh:3,rear:3,bi:4,tri:4,fore:4,calf:5,abs:6};
+const sizeRank=n=>{const c=canon(n||''),m=RULES.find(x=>x[0].test(c))?.[1][0];return (MUSCLE_RANK[m]??7)+(MUSCLE_RANK[m]<4&&/암 풀다운|풀오버|익스텐션|레그 컬|킥백|어덕|어브덕|이너|아웃|플라이|펙덱|크로스|레이즈|레터럴|사레레|페이스|리버스|리어/.test(c)?0.5:0)};
+const sortBig=a=>a.map((e,i)=>[sizeRank(e.name),i,e]).sort((x,y)=>x[0]-y[0]||x[1]-y[1]).map(x=>x[2]);
 const targetText=(n,t)=>`${isAssist(n)?'보조 ':''}${!isAssist(n)&&!(t.w>0)?'맨몸':t.w+'kg'} × ${t.reps}회 × ${t.sets}세트`;
 const WHY={up:['중량 올림','text-emerald-700'],keep:['지난 목표 미달, 중량 유지','text-amber-700'],none:['지난 기록 없음, 중량 유지','text-zinc-600'],rest:['회복','text-sky-700']};
 // 실제 기록으로 계산한 주별 총볼륨. 보조 종목은 체중에서 보조 중량을 뺀 값으로 센다.
 const volOfEntry=(h,bodyW)=>Array.isArray(h.detail)&&h.detail.some(x=>cleanSets(x).length)?h.detail.reduce((a,x)=>a+cleanSets(x).reduce((b,s)=>b+(isAssist(x.name)?Math.max(0,bodyW-s.w):s.w)*s.r,0),0):0;
 
 // --- 루틴 탭 (기존 Workout 유지) ---
+function OrderList({list,onMove}){
+ const H=52,[drag,setDrag]=useState(null); // {from,y0,dy}
+ const to=drag?Math.max(0,Math.min(list.length-1,drag.from+Math.round(drag.dy/H))):0;
+ const shift=i=>!drag?0:i===drag.from?drag.dy:drag.from<i&&i<=to?-H:to<=i&&i<drag.from?H:0;
+ return <div className="select-none">{list.map((e,i)=>{const part=partOf(e.name),mine=drag?.from===i;
+  return <div key={e.id} className={'flex items-center gap-1.5 border-b border-zinc-100 bg-white '+(mine?'relative z-10 shadow-lg rounded-lg':'')} style={{height:H,transform:shift(i)?`translateY(${shift(i)}px)`:'none',transition:drag&&!mine?'transform .15s':'none'}}>
+   <span data-grip={i} className="text-zinc-400 px-1.5 py-3 cursor-grab" style={{touchAction:'none'}} aria-hidden="true"
+    onPointerDown={v=>{v.preventDefault();v.currentTarget.setPointerCapture(v.pointerId);setDrag({from:i,y0:v.clientY,dy:0})}}
+    onPointerMove={v=>{if(mine){const y=v.clientY;setDrag(g=>g&&{...g,dy:y-g.y0})}}}
+    onPointerUp={()=>{if(mine){if(to!==i)onMove(i,to);setDrag(null)}}} onPointerCancel={()=>setDrag(null)}><Icon n="GripVertical" s={18}/></span>
+   <span className="w-4 text-xs text-zinc-500 text-right">{i+1}</span>
+   <span className="flex-1 min-w-0"><span className="block truncate text-sm font-medium">{e.name||'이름 없음'}</span><span className="block text-[11px]" style={{color:part[2]}}>{part[0]} · {e.sets.length}세트</span></span>
+   <button className="btn !px-2" aria-label={e.name+' 위로'} disabled={i===0} onClick={()=>onMove(i,i-1)}><Icon n="ChevronUp" s={18}/></button>
+   <button className="btn !px-2" aria-label={e.name+' 아래로'} disabled={i===list.length-1} onClick={()=>onMove(i,i+1)}><Icon n="ChevronDown" s={18}/></button>
+  </div>})}</div>;
+}
+
 function Workout({data,up,startTimer,healthData,initDate}){
  const [di,setDi]=useState(()=>Math.max(0,data.days.findIndex((d,i)=>wdOf(d,i)===new Date((initDate||today())+'T12:00').getDay())));
  const safeDi=di<data.days.length?di:0;
@@ -773,6 +826,8 @@ function Workout({data,up,startTimer,healthData,initDate}){
  const [note,setNote]=useState('');
  const [del,setDel]=useState(false);
  const [tplOpen,setTplOpen]=useState(false);
+ const [ordOpen,setOrdOpen]=useState(false);
+ const reorder=(i,j)=>edit(d=>{const [x]=d.ex.splice(i,1);d.ex.splice(j,0,x)});
  useEffect(()=>{if(di>=data.days.length)setDi(0)},[data.days.length,di]);
 
  const record=()=>{
@@ -835,7 +890,7 @@ function Workout({data,up,startTimer,healthData,initDate}){
    <button className="btn on w-full text-sm" disabled={applied} onClick={applyWeek}>{applied?'이번 주 목표가 들어가 있어요':ask?'아직 기록 안 한 체크가 지워져요. 그래도 넣기':'이번 주 목표를 세트에 넣기'}</button>
   </div>
   <div className="grid grid-cols-5 gap-1">
-   {data.days.map((d,i)=><button key={i} className={'btn flex-col text-sm !py-1.5 '+(i===safeDi?'on':'')} onClick={()=>{setDi(i);setDel(false);setNote('');setAsk(false)}}>D{i+1}<span className={'block text-[10px] '+(i===safeDi?'text-orange-50':'text-zinc-500')}>{WD[wdOf(d,i)]||'미정'}</span></button>)}
+   {data.days.map((d,i)=><button key={i} className={'btn flex-col text-sm !py-1.5 '+(i===safeDi?'on':'')} onClick={()=>{setDi(i);setDel(false);setNote('');setAsk(false);setOrdOpen(false)}}>D{i+1}<span className={'block text-[10px] '+(i===safeDi?'text-orange-50':'text-zinc-500')}>{WD[wdOf(d,i)]||'미정'}</span></button>)}
    <button className="btn text-sm" onClick={()=>setTplOpen('new')}>+ 날</button>
   </div>
   <div className="flex gap-1 items-center text-sm text-zinc-700">요일
@@ -846,8 +901,9 @@ function Workout({data,up,startTimer,healthData,initDate}){
   <div className="flex justify-between items-center gap-1">
    <h2 className="text-sm font-bold text-zinc-800">오늘의 세트</h2>
    <div className="flex gap-1">
+    {day.ex.length>1&&<button className={'btn text-xs '+(ordOpen?'on':'')} aria-expanded={ordOpen} onClick={()=>setOrdOpen(!ordOpen)}>{ordOpen?'순서 완료':'순서 바꾸기'}</button>}
     <button className="btn text-xs" onClick={()=>setTplOpen('apply')}><Icon n="LayoutGrid" s={14}/>템플릿</button>
-    <button className="btn text-xs" onClick={()=>edit(d=>{d.ex.forEach(e=>e.sets.forEach(s=>s.done=false))})}>체크 해제</button>
+    <button className="btn text-xs" onClick={()=>edit(d=>{d.ex.forEach(e=>e.sets.forEach(s=>s.done=false));delete d.recSig})}>체크 해제</button>
    </div>
   </div>
   {tplOpen&&<div className="card space-y-2 border-orange-200 bg-orange-50/40">
@@ -859,7 +915,12 @@ function Workout({data,up,startTimer,healthData,initDate}){
     {ROUTINE_PRESETS.filter(p=>p.group===g).map(p=><button key={p.title} className="btn text-xs flex-col !items-start !text-left !py-1.5" onClick={()=>applyPreset(p.title,tplOpen==='new')}><b>{p.title}</b><span className="text-[11px] text-zinc-600">{p.items.length}종목 · {p.items.reduce((a,x)=>a+x[3],0)}세트{p.desc?' · '+p.desc:''}</span></button>)}
    </div></div>)}
   </div>}
-  <div className="card"><h3 className="font-bold text-sm text-zinc-800 mb-1">이 루틴의 자극 부위</h3><BodyMap names={day.ex.map(e=>e.name)}/></div>
+  {ordOpen&&day.ex.length>1&&<div className="card space-y-2">
+   <div className="flex justify-between items-center gap-2"><h3 className="text-sm font-bold">종목 순서</h3>
+    <button className="btn !min-h-[28px] !px-2 text-xs" disabled={sortBig(day.ex).every((e,i)=>e===day.ex[i])} onClick={()=>edit(d=>{d.ex=sortBig(d.ex)})}>대근육 순으로</button></div>
+   <OrderList list={day.ex} onMove={reorder}/>
+   <p className="text-[11px] text-zinc-500">왼쪽 손잡이를 끌거나 화살표를 누르세요. 세트와 중량도 함께 옮겨져요.</p>
+  </div>}
   <div className="flex gap-1.5 items-center">
    <input type="date" className="text-xs py-2" value={recDate} onChange={e=>e.target.value&&setRecDate(e.target.value)}/>
    <button className="btn on flex-1 py-2.5 text-sm" onClick={record}>세션 완료 기록 (스탬프 찍기)</button>
@@ -888,7 +949,7 @@ function Workout({data,up,startTimer,healthData,initDate}){
     {e.sets.map((s,j)=><div key={j} className={'flex items-center justify-between rounded-lg px-1.5 py-1 '+(s.done?'bg-orange-50 border border-orange-200':'border border-transparent')}>
      <Step v={s.w} step={2.5} unit="kg" onChange={v=>edit(d=>{d.ex[i].sets[j].w=v})}/>
      <Step v={s.r} step={1} unit="회" onChange={v=>edit(d=>{d.ex[i].sets[j].r=v})}/>
-     <input type="checkbox" checked={s.done} onChange={v=>{const c=v.target.checked;edit(d=>{d.ex[i].sets[j].done=c});if(c)startTimer(e.rest,e.name)}}/>
+     <input type="checkbox" checked={s.done} onChange={v=>{const c=v.target.checked;edit(d=>{d.ex[i].sets[j].done=c;delete d.recSig});if(c)startTimer(e.rest,e.name)}}/>
      <button className="text-zinc-400 hover:text-rose-600 p-1" onClick={()=>edit(d=>{const x=d.ex[i];if(x.baseSets>1)x.baseSets--;x.sets.splice(j,1)})}><Icon n="X" s={14}/></button>
     </div>)}
     <button className="btn w-full text-xs" onClick={()=>edit(d=>{const x=d.ex[i],l=x.sets.at(-1)||{w:0,r:e.lo};if(x.baseSets)x.baseSets++;x.sets.push({...l,done:false})})}>+ 세트 추가</button>
@@ -929,7 +990,8 @@ function Workout({data,up,startTimer,healthData,initDate}){
    )}
   </div>
   <QuickRecord data={data} up={up} sel={recDate} setSel={setRecDate} healthData={healthData}/>
-  <Calendar onRecord={d=>{setRecDate(d);document.getElementById('quick-record')?.scrollIntoView({behavior:'smooth'})}} data={data} up={up} healthData={healthData}/>
+  <Calendar onRecord={d=>{setRecDate(d);document.getElementById('quick-record')?.scrollIntoView({behavior:'smooth'})}} data={data} up={up} healthData={healthData} mapDate={finDate}/>
+  <MuscleDone day={day} title={`Day ${safeDi+1} ${day.title}`} date={finDate} history={data.history}/>
  </div>;
 }
 
@@ -964,6 +1026,16 @@ const recommendLunch=(items,T)=>{
   if(!moved)break}
  return gs;
 };
+// 끼니: 예전 기록은 끼니가 없으므로 회사 점심만 점심으로 보고 나머지는 '끼니 미지정'
+const MEALS=[['breakfast','아침'],['lunch','점심'],['snack','간식'],['dinner','저녁']];
+const mealOf=x=>x.lunch?'lunch':MEALS.some(m=>m[0]===x.meal)?x.meal:'';
+const mealNow=()=>{const h=new Date().getHours()+new Date().getMinutes()/60;return h<10.5?'breakfast':h<14.5?'lunch':h<17?'snack':'dinner'};
+function FoodRow({x,onDel,children}){
+ return <div className="flex justify-between items-center gap-2 text-sm border-t border-zinc-100 pt-1.5">
+  <span className="min-w-0">{x.name} <span className="text-xs text-zinc-500">({x.kcal}kcal · 단 {x.p} · 탄 {x.c??'-'} · 지 {x.f??'-'}g)</span></span>
+  <span className="flex items-center gap-1 shrink-0">{children}<button className="text-zinc-400 hover:text-rose-600 p-1" aria-label={x.name+' 지우기'} onClick={onDel}><Icon n="X" s={15}/></button></span>
+ </div>;
+}
 function LunchCard({data,up,date}){
  const [menu,setMenu]=useState(()=>{try{return JSON.parse(localStorage.getItem(LUNCH_KEY))}catch(e){return null}});
  const [err,setErr]=useState('');
@@ -977,16 +1049,17 @@ function LunchCard({data,up,date}){
  const eaten=n=>data.foods.find(x=>x.date===date&&x.lunch===n);
  const custom=data.lunch?.[date]||{};
  const gOf=i=>{const n=items[i].name,e=eaten(n);return e?e.g:custom[n]??rec[i]};
- const entry=(x,g)=>{const n=lunchOf(x,g);return {name:`${x.name} ${g}g`,kcal:Math.round(n.kcal),c:r1(n.c),p:r1(n.p),f:r1(n.f),g,red:!!x.red,lunch:x.name}};
+ const entry=(x,g)=>{const n=lunchOf(x,g);return {name:`${x.name} ${g}g`,kcal:Math.round(n.kcal),c:r1(n.c),p:r1(n.p),f:r1(n.f),g,red:!!x.red,lunch:x.name,meal:'lunch'}};
+ const others=data.foods.filter(x=>x.date===date&&x.lunch&&!items.some(i=>i.name===x.lunch));
  const setG=(i,v)=>{const x=items[i],g=Math.max(0,Math.min(1000,Math.round(+v||0)));up(d=>{d.lunch={...(d.lunch||{}),[date]:{...(d.lunch?.[date]||{}),[x.name]:g}};const e=d.foods.find(y=>y.date===date&&y.lunch===x.name);if(e)Object.assign(e,entry(x,g))})};
  const toggle=i=>{const x=items[i],g=gOf(i);up(d=>{const had=d.foods.some(y=>y.date===date&&y.lunch===x.name);d.foods=d.foods.filter(y=>!(y.date===date&&y.lunch===x.name));if(!had&&g>0)d.foods.push({id:uid(),date,...entry(x,g)})})};
  const all=()=>{const gs=items.map((_,i)=>gOf(i));up(d=>{items.forEach((x,i)=>{if(gs[i]>0&&!d.foods.some(y=>y.date===date&&y.lunch===x.name))d.foods.push({id:uid(),date,...entry(x,gs[i])})})})};
  const reset=()=>up(d=>{if(d.lunch)delete d.lunch[date];items.forEach((x,i)=>{const e=d.foods.find(y=>y.date===date&&y.lunch===x.name);if(e){if(rec[i]>0)Object.assign(e,entry(x,rec[i]));else d.foods=d.foods.filter(y=>y!==e)}})});
  const R=lunchSum(items,rec),E=data.foods.filter(x=>x.date===date&&x.lunch).reduce((a,x)=>({kcal:a.kcal+x.kcal,c:a.c+(x.c||0),p:a.p+x.p,f:a.f+(x.f||0)}),{kcal:0,c:0,p:0,f:0});
  const row=(t,n,cls)=><tr className={cls}><td className="py-1">{t}</td>{['kcal','c','p','f'].map(k=><td key={k} className="text-right font-bold">{Math.round(n[k])}</td>)}</tr>;
- return <div className="card space-y-2.5">
+ return <div className="space-y-2.5">
   <div className="flex justify-between items-center">
-   <h3 className="font-bold text-sm text-zinc-900">회사 점심 <span className="text-xs font-normal text-zinc-500">{fmtMD(date)}</span></h3>
+   <h4 className="font-bold text-xs text-zinc-700">회사 식단 <span className="font-normal text-zinc-500">{fmtMD(date)}</span></h4>
    {items.length>0&&<div className="flex gap-1"><button className="btn !min-h-[28px] text-xs" onClick={reset}>권장량으로</button><button className="btn on !min-h-[28px] text-xs" onClick={all}>모두 체크</button></div>}
   </div>
   {err&&<p className="text-xs text-rose-700">{err}{menu?' 저장해 둔 식단을 보여드려요.':''}</p>}
@@ -1005,6 +1078,7 @@ function LunchCard({data,up,date}){
    </div>
    <input type="number" inputMode="numeric" min="0" step="10" aria-label={x.name+' g'} className="w-[72px] text-sm text-right" value={g||''} placeholder="0" onChange={ev=>setG(i,ev.target.value)}/><span className="text-xs text-zinc-500">g</span>
   </div>})}
+  {others.map(x=><FoodRow key={x.id} x={x} onDel={()=>up(d=>{d.foods=d.foods.filter(y=>y.id!==x.id)})}/>)}
   {missing.length>0&&<p className="text-xs text-rose-700">영양 정보 없음: {missing.join(', ')}</p>}
   {items.length>0&&<p className="text-[11px] text-zinc-500">영양값은 일반 음식 기준 추정치예요. 점심 비중과 탄수화물·지방 목표는 '목표'에서 바꿀 수 있어요.</p>}
  </div>;
@@ -1346,8 +1420,7 @@ const foodAmount=(x,q,name)=>{
 };
 
 // 음식을 문장으로 적으면 계산해서 보여 주고, 확인한 뒤 기록한다
-function FoodInput({data,up,date}){
- const [text,setText]=useState('');
+function FoodInput({data,up,date,meal,text,setText}){
  const [fix,setFix]=useState({}); // 고친 값: {줄 이름:{kcal,p,c,f}}
  const my=React.useMemo(()=>{const m={};(data.quickFoods||[]).forEach(q=>{if(!/\d/.test(q.name))m[foodNorm(q.name.toLowerCase().replace(/\s/g,''))]={kcal:q.kcal,p:q.p||0,c:q.c||0,f:q.f||0}});return {...m,...(data.myFoods||{})}},[data.quickFoods,data.myFoods]);
  const rows=React.useMemo(()=>parseFoods(text,my),[text,my]).map((x,i)=>{
@@ -1360,7 +1433,7 @@ function FoodInput({data,up,date}){
  const ready=rows.filter(x=>x.ok),sum=k=>r1(ready.reduce((a,x)=>a+x[k],0));
  const save=()=>{
   up(d=>{ready.forEach(x=>{
-   d.foods.push({id:uid(),date,name:x.label,kcal:Math.round(x.kcal),p:x.p,c:x.c,f:x.f,red:false});
+   d.foods.push({id:uid(),date,meal,name:x.label,kcal:Math.round(x.kcal),p:x.p,c:x.c,f:x.f,red:false});
    if(!x.known){const w=x.q&&(x.q.unit==='g'||x.q.unit==='kg'),n=w?1:(x.mult||1);d.myFoods={...(d.myFoods||{}),[x.key]:{g:w?x.q.n*(x.q.unit==='kg'?1000:1):0,kcal:x.kcal/n,p:x.p/n,c:x.c/n,f:x.f/n}}}
   })});
   setText(rows.filter(x=>!x.ok).map(x=>x.name+(x.q?' '+x.q.text:'')).join(', '));setFix({});
@@ -1390,12 +1463,14 @@ function Diet({data,up,onOpenGoals,initDate}){
  const [date,setDate]=useState(initDate||today());
  const [editQuick,setEditQuick]=useState(false);
  const [qf,setQf]=useState({name:'',kcal:'',p:'',c:'',fa:'',red:false});
- const [shot,setShot]=useState({date:today(),dose:'0.25',site:'복부 좌'});
  const list=data.foods.filter(x=>x.date===date);
  const kcal=list.reduce((a,x)=>a+x.kcal,0),p=r1(list.reduce((a,x)=>a+x.p,0)),carb=r1(list.reduce((a,x)=>a+(x.c||0),0)),fatg=r1(list.reduce((a,x)=>a+(x.f||0),0)),bw=weightAt(data,date),mg=macroGoals(goals,bw.w),water=data.water[date]||0;
- const add=x=>up(d=>{d.foods.push({id:uid(),date,...x})});
+ const [open,setOpen]=useState(mealNow);
+ const [foodText,setFoodText]=useState('');
+ const add=x=>up(d=>{d.foods.push({id:uid(),date,meal:open,...x})});
+ const del=id=>up(d=>{d.foods=d.foods.filter(y=>y.id!==id)});
+ const loose=list.filter(x=>!mealOf(x));
  const addQuick=()=>{if(!qf.name.trim())return;const est=Math.round(4*Math.max(0,+qf.p)+4*Math.max(0,+qf.c)+9*Math.max(0,+qf.fa));up(d=>{d.quickFoods=[...(d.quickFoods||[]),{id:uid(),name:qf.name.trim(),kcal:qf.kcal===''?est:Math.max(0,+qf.kcal),p:Math.max(0,+qf.p),c:Math.max(0,+qf.c),f:Math.max(0,+qf.fa),red:!!qf.red}]});setQf({name:'',kcal:'',p:'',c:'',fa:'',red:false});};
- const shots=[...data.shots].sort((a,b)=>b.date.localeCompare(a.date));
  return <div className="space-y-3">
   <input type="date" className="w-full" value={date} onChange={e=>e.target.value&&setDate(e.target.value)}/>
   <div className="card space-y-3">
@@ -1413,40 +1488,42 @@ function Diet({data,up,onOpenGoals,initDate}){
    <Bar label="수분" v={water} max={goals.water} unit="ml"/>
    <div className="grid grid-cols-3 gap-1">{[250,500,-250].map(n=><button key={n} className="btn text-sm" onClick={()=>up(d=>{d.water[date]=Math.max(0,(d.water[date]||0)+n)})}>{n>0?'+':''}{n}ml</button>)}</div>
   </div>
-  <LunchCard data={data} up={up} date={date}/>
-  <div className="card space-y-2.5">
-   <div className="flex justify-between items-center">
-    <h3 className="font-bold text-sm text-zinc-900">음식 기록</h3>
-    <button className={'btn !min-h-[28px] text-xs '+(editQuick?'on':'')} onClick={()=>setEditQuick(!editQuick)}>{editQuick?'완료':'즐겨찾기 관리'}</button>
-   </div>
-   <div className="flex flex-wrap gap-1">
-    {quick.map(item=><button key={item.id} className="chip" onClick={()=>!editQuick&&add({name:item.name,kcal:item.kcal,p:item.p,c:item.c||0,f:item.f||0,red:!!item.red})}>
-     {editQuick?'':'+ '}{item.name}{editQuick&&<span className="ml-1 text-rose-500 font-bold" onClick={e=>{e.stopPropagation();up(d=>{d.quickFoods=(d.quickFoods||[]).filter(q=>q.id!==item.id)})}}>×</span>}
-    </button>)}
-   </div>
-   {editQuick&&<div className="subcard space-y-2">
-    <input className="w-full text-xs" placeholder="메뉴 이름" value={qf.name} onChange={e=>setQf({...qf,name:e.target.value})}/>
-    <div className="flex gap-1"><input type="number" className="flex-1 w-0 text-xs" placeholder="탄수화물 g" value={qf.c} onChange={e=>setQf({...qf,c:e.target.value})}/><input type="number" className="flex-1 w-0 text-xs" placeholder="지방 g" value={qf.fa} onChange={e=>setQf({...qf,fa:e.target.value})}/></div>
-    <div className="flex gap-1"><input type="number" className="flex-1 w-0 text-xs" placeholder="kcal" value={qf.kcal} onChange={e=>setQf({...qf,kcal:e.target.value})}/><input type="number" className="flex-1 w-0 text-xs" placeholder="단백질 g" value={qf.p} onChange={e=>setQf({...qf,p:e.target.value})}/><button className="btn on text-xs" onClick={addQuick}>등록</button></div>
-    {Object.keys(data.myFoods||{}).length>0&&<p className="text-xs text-zinc-600">기억한 음식 {Object.keys(data.myFoods).map(k=><button key={k} className="chip ml-1" aria-label={k+' 지우기'} onClick={()=>up(d=>{const m={...d.myFoods};delete m[k];d.myFoods=m})}>{k} <span className="text-rose-500 font-bold">×</span></button>)}</p>}
-   </div>}
-   <FoodInput data={data} up={up} date={date}/>
-   {list.map(x=><div key={x.id} className="flex justify-between items-center text-sm border-t border-zinc-100 pt-1.5">
-    <span>{x.name} <span className="text-xs text-zinc-500">({x.kcal}kcal · 단 {x.p} · 탄 {x.c??'-'} · 지 {x.f??'-'}g)</span></span>
-    <button className="text-zinc-400 hover:text-rose-600" onClick={()=>up(d=>{d.foods=d.foods.filter(y=>y.id!==x.id)})}><Icon n="X" s={15}/></button>
-   </div>)}
-  </div>
+  {MEALS.map(([k,label])=>{
+   const eat=list.filter(x=>mealOf(x)===k),on=open===k,mk=Math.round(eat.reduce((a,x)=>a+x.kcal,0)),mp=r1(eat.reduce((a,x)=>a+x.p,0));
+   // 점심을 펼치면 회사 식단은 체크 칸에 보이므로 목록에서 뺀다
+   const rows=on&&k==='lunch'?eat.filter(x=>!x.lunch):eat;
+   return <section key={k} aria-label={label} className="card space-y-2.5">
+    <button className="w-full flex justify-between items-center gap-2 text-left" aria-expanded={on} onClick={()=>{setOpen(on?'':k);setEditQuick(false)}}>
+     <span className="font-bold text-sm text-zinc-900">{label}</span>
+     <span className="flex items-center gap-2 text-xs"><span className={eat.length?'text-emerald-700 font-bold':'text-zinc-500'}>{eat.length?`${mk}kcal · 단백질 ${mp}g`:'기록 없음'}</span><span className="text-orange-600 font-bold">{on?'접기':'+ 추가'}</span></span>
+    </button>
+    {on&&k==='lunch'&&<LunchCard data={data} up={up} date={date}/>}
+    {rows.map(x=><FoodRow key={x.id} x={x} onDel={()=>del(x.id)}/>)}
+    {on&&<div className="space-y-2.5 border-t border-zinc-100 pt-2.5">
+      <div className="flex justify-between items-center">
+       <h4 className="font-bold text-xs text-zinc-700">{k==='lunch'?'다른 음식 추가':'음식 추가'}</h4>
+       <button className={'btn !min-h-[28px] text-xs '+(editQuick?'on':'')} onClick={()=>setEditQuick(!editQuick)}>{editQuick?'완료':'즐겨찾기 관리'}</button>
+      </div>
+      <div className="flex flex-wrap gap-1">
+       {quick.map(item=><button key={item.id} className="chip" onClick={()=>!editQuick&&add({name:item.name,kcal:item.kcal,p:item.p,c:item.c||0,f:item.f||0,red:!!item.red})}>
+        {editQuick?'':'+ '}{item.name}{editQuick&&<span className="ml-1 text-rose-500 font-bold" onClick={e=>{e.stopPropagation();up(d=>{d.quickFoods=(d.quickFoods||[]).filter(q=>q.id!==item.id)})}}>×</span>}
+       </button>)}
+      </div>
+      {editQuick&&<div className="subcard space-y-2">
+       <input className="w-full text-xs" placeholder="메뉴 이름" value={qf.name} onChange={e=>setQf({...qf,name:e.target.value})}/>
+       <div className="flex gap-1"><input type="number" className="flex-1 w-0 text-xs" placeholder="탄수화물 g" value={qf.c} onChange={e=>setQf({...qf,c:e.target.value})}/><input type="number" className="flex-1 w-0 text-xs" placeholder="지방 g" value={qf.fa} onChange={e=>setQf({...qf,fa:e.target.value})}/></div>
+       <div className="flex gap-1"><input type="number" className="flex-1 w-0 text-xs" placeholder="kcal" value={qf.kcal} onChange={e=>setQf({...qf,kcal:e.target.value})}/><input type="number" className="flex-1 w-0 text-xs" placeholder="단백질 g" value={qf.p} onChange={e=>setQf({...qf,p:e.target.value})}/><button className="btn on text-xs" onClick={addQuick}>등록</button></div>
+       {Object.keys(data.myFoods||{}).length>0&&<p className="text-xs text-zinc-600">기억한 음식 {Object.keys(data.myFoods).map(k=><button key={k} className="chip ml-1" aria-label={k+' 지우기'} onClick={()=>up(d=>{const m={...d.myFoods};delete m[k];d.myFoods=m})}>{k} <span className="text-rose-500 font-bold">×</span></button>)}</p>}
+      </div>}
+      <FoodInput data={data} up={up} date={date} meal={k} text={foodText} setText={setFoodText}/>
+    </div>}
+   </section>;
+  })}
+  {loose.length>0&&<section aria-label="끼니 미지정" className="card space-y-2.5">
+   <h3 className="font-bold text-sm text-zinc-900">끼니 미지정 <span className="text-xs font-normal text-zinc-500">예전 기록 · 끼니를 고르면 옮겨져요</span></h3>
+   {loose.map(x=><FoodRow key={x.id} x={x} onDel={()=>del(x.id)}><select className="text-xs !w-auto" aria-label={x.name+' 끼니 고르기'} value="" onChange={e=>{const v=e.target.value;up(d=>{const f=d.foods.find(y=>y.id===x.id);if(f)f.meal=v})}}><option value="" disabled>끼니</option>{MEALS.map(m=><option key={m[0]} value={m[0]}>{m[1]}</option>)}</select></FoodRow>)}
+  </section>}
   <SuppWeightCard data={data} up={up} date={date}/>
-  <div className="card space-y-2.5"><h3 className="font-bold text-sm">위고비 투약 기록</h3>
-   <div className="grid grid-cols-3 gap-1 text-xs pt-1">
-    <input type="date" value={shot.date} onChange={e=>setShot({...shot,date:e.target.value})}/>
-    <select value={shot.dose} onChange={e=>setShot({...shot,dose:e.target.value})}>{['0.25','0.5','1.0','1.7','2.4'].map(v=><option key={v} value={v}>{v}mg</option>)}</select>
-    <select value={shot.site} onChange={e=>setShot({...shot,site:e.target.value})}>{['복부 좌','복부 우','허벅지 좌','허벅지 우'].map(v=><option key={v}>{v}</option>)}</select>
-   </div>
-   <button className="btn w-full text-xs" onClick={()=>shot.date&&up(d=>{d.shots.push({id:uid(),...shot})})}>투여 기록</button>
-   {shots[0]&&<p className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5">최근 투여: <b>{fmtMD(shots[0].date)} · {shots[0].dose}mg · {shots[0].site}</b><br/>다음 예정일: <b>{addDays(shots[0].date,7)}</b></p>}
-   {shots.slice(0,5).map(x=><div key={x.id} className="flex justify-between items-center text-xs border-t border-zinc-100 pt-1.5"><span>{fmtMD(x.date)} · {x.dose}mg · {x.site}</span><button className="text-zinc-400 hover:text-rose-600 p-1" aria-label={fmtMD(x.date)+' 투여 기록 지우기'} onClick={()=>window.confirm(`${fmtMD(x.date)} 투여 기록을 지울까요?`)&&up(d=>{d.shots=d.shots.filter(y=>y.id!==x.id)})}><Icon n="X" s={14}/></button></div>)}
-  </div>
  </div>;
 }
 
@@ -1498,6 +1575,21 @@ function DualChart({rows:all,mode}){
  </div>;
 }
 
+function ShotCard({data,up}){
+ const [shot,setShot]=useState({date:today(),dose:'0.25',site:'복부 좌'});
+ const shots=[...data.shots].sort((a,b)=>b.date.localeCompare(a.date));
+ return <div className="card space-y-2.5"><h3 className="font-bold text-sm">위고비 투약 기록</h3>
+   <div className="grid grid-cols-3 gap-1 text-xs pt-1">
+    <input type="date" value={shot.date} onChange={e=>setShot({...shot,date:e.target.value})}/>
+    <select value={shot.dose} onChange={e=>setShot({...shot,dose:e.target.value})}>{['0.25','0.5','1.0','1.7','2.4'].map(v=><option key={v} value={v}>{v}mg</option>)}</select>
+    <select value={shot.site} onChange={e=>setShot({...shot,site:e.target.value})}>{['복부 좌','복부 우','허벅지 좌','허벅지 우'].map(v=><option key={v}>{v}</option>)}</select>
+   </div>
+   <button className="btn w-full text-xs" onClick={()=>shot.date&&up(d=>{d.shots.push({id:uid(),...shot})})}>투여 기록</button>
+   {shots[0]&&<p className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5">최근 투여: <b>{fmtMD(shots[0].date)} · {shots[0].dose}mg · {shots[0].site}</b><br/>다음 예정일: <b>{addDays(shots[0].date,7)}</b></p>}
+   {shots.slice(0,5).map(x=><div key={x.id} className="flex justify-between items-center text-xs border-t border-zinc-100 pt-1.5"><span>{fmtMD(x.date)} · {x.dose}mg · {x.site}</span><button className="text-zinc-400 hover:text-rose-600 p-1" aria-label={fmtMD(x.date)+' 투여 기록 지우기'} onClick={()=>window.confirm(`${fmtMD(x.date)} 투여 기록을 지울까요?`)&&up(d=>{d.shots=d.shots.filter(y=>y.id!==x.id)})}><Icon n="X" s={14}/></button></div>)}
+  </div>;
+}
+
 function Body({data,up,onOpenGoals}){
  const goals=data.goals||DEFAULT_GOALS;
  const [formOpen,setFormOpen]=useState(false);
@@ -1505,8 +1597,6 @@ function Body({data,up,onOpenGoals}){
  const [cmp,setCmp]=useState('prev');
  const [cMode,setCMode]=useState('mf');
  const [tblOpen,setTblOpen]=useState(true);
- const [chkOpen,setChkOpen]=useState(false);
- const [chkDraft,setChkDraft]=useState(data.checkup||{});
 
  const rows=[...(data.inbody||[])].sort((a,b)=>a.date.localeCompare(b.date));
  const cur=rows.at(-1);
@@ -1527,11 +1617,28 @@ function Body({data,up,onOpenGoals}){
  };
 
  return <div className="space-y-3">
+  {/* 목표 */}
+  <div className="card space-y-3">
+   <div className="flex justify-between items-center">
+    <h3 className="font-bold text-sm text-zinc-900">목표</h3>
+    <button className="btn !min-h-[26px] !px-2 text-[11px]" onClick={onOpenGoals}>목표 고치기</button>
+   </div>
+   <div className="space-y-1.5 text-xs">
+    <div className="subcard flex justify-between items-center">
+     <span className="text-zinc-700">골격근 목표 → <b className="text-zinc-900">{goals.muscle}kg 이상</b></span>
+     <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold">{cur?`${(cur.m-goals.muscle>=0?'+':'')}${(cur.m-goals.muscle).toFixed(1)}kg`:`목표 ${goals.muscle}kg`}</span>
+    </div>
+    <div className="subcard flex justify-between items-center">
+     <span className="text-zinc-700">체지방 목표 → <b className="text-zinc-900">{goals.fat}%대</b></span>
+     <span className="px-2 py-0.5 rounded-full bg-orange-50 border border-orange-200 text-orange-700 font-bold">{cur?`목표 ${goals.fat}%`:`${goals.fat}%`}</span>
+    </div>
+   </div>
+  </div>
   <div className="card space-y-3">
    <div className="flex justify-between items-start gap-2">
     <div>
      <h2 className="font-bold text-base text-zinc-900">InBody 신체변화 추이</h2>
-     <p className="text-[11px] text-zinc-500">{cur?`최근 측정: ${cur.date} · 총 ${rows.length}회`:'첫 인바디 기록을 추가해 주세요'}</p>
+     <p className="text-[11px] text-zinc-500">{cur?`최근 측정: ${cur.date} · 총 ${rows.length}회`:'체중·골격근량·체지방률을 입력하면 그래프가 나와요'}</p>
     </div>
     <button className={'btn !min-h-[30px] text-xs '+(formOpen?'on':'')} onClick={()=>setFormOpen(!formOpen)}>{formOpen?'닫기':'+ 새 인바디 입력'}</button>
    </div>
@@ -1581,9 +1688,12 @@ function Body({data,up,onOpenGoals}){
       ))}
      </div>
      <DualChart rows={rows} mode={cMode}/>
+     {rows.length===1&&<p className="text-[11px] text-center text-zinc-500">한 번 더 입력하면 점이 선으로 이어져요.</p>}
     </div>
    </>}
   </div>
+
+  <ShotCard data={data} up={up}/>
 
   {/* 회차별 기록표 */}
   {rows.length>0&&<div className="card space-y-2">
@@ -1616,38 +1726,6 @@ function Body({data,up,onOpenGoals}){
     </table>
    </div>}
   </div>}
-
-  {/* 건강검진 · 목표 */}
-  <div className="card space-y-3">
-   <div className="flex justify-between items-center">
-    <h3 className="font-bold text-sm text-zinc-900">건강검진 · 목표</h3>
-    <div className="flex gap-1">
-     <button className="btn !min-h-[26px] !px-2 text-[11px]" onClick={()=>{setChkDraft(data.checkup||{});setChkOpen(!chkOpen)}}>{chkOpen?'닫기':'검진 입력'}</button>
-     <button className="btn !min-h-[26px] !px-2 text-[11px]" onClick={onOpenGoals}>목표</button>
-    </div>
-   </div>
-   {chkOpen&&<div className="subcard grid grid-cols-2 gap-1.5 text-xs">
-    <input placeholder="공복혈당 (mg/dL)" value={chkDraft.glu||''} onChange={e=>setChkDraft({...chkDraft,glu:e.target.value})}/>
-    <input placeholder="총콜레스테롤" value={chkDraft.chol||''} onChange={e=>setChkDraft({...chkDraft,chol:e.target.value})}/>
-    <input placeholder="LDL 콜레스테롤" value={chkDraft.ldl||''} onChange={e=>setChkDraft({...chkDraft,ldl:e.target.value})}/>
-    <input placeholder="중성지방" value={chkDraft.tg||''} onChange={e=>setChkDraft({...chkDraft,tg:e.target.value})}/>
-    <button className="btn on col-span-2 text-xs" onClick={()=>{up(d=>{d.checkup={...chkDraft}});setChkOpen(false)}}>검진 수치 저장</button>
-   </div>}
-   <div className="space-y-1.5 text-xs">
-    <div className="subcard flex justify-between items-center">
-     <span className="text-zinc-700">골격근 목표 → <b className="text-zinc-900">{goals.muscle}kg 이상</b></span>
-     <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold">{cur?`${(cur.m-goals.muscle>=0?'+':'')}${(cur.m-goals.muscle).toFixed(1)}kg`:`목표 ${goals.muscle}kg`}</span>
-    </div>
-    <div className="subcard flex justify-between items-center">
-     <span className="text-zinc-700">체지방 목표 → <b className="text-zinc-900">{goals.fat}%대</b></span>
-     <span className="px-2 py-0.5 rounded-full bg-orange-50 border border-orange-200 text-orange-700 font-bold">{cur?`목표 ${goals.fat}%`:`${goals.fat}%`}</span>
-    </div>
-    {(data.checkup?.glu||data.checkup?.chol||data.checkup?.ldl||data.checkup?.tg)&&<div className="subcard flex justify-between items-center gap-2">
-     <span className="text-zinc-700">혈당 <b>{data.checkup.glu||'-'}</b> · 총콜 <b>{data.checkup.chol||'-'}</b> · LDL <b>{data.checkup.ldl||'-'}</b> · TG <b>{data.checkup.tg||'-'}</b></span>
-     <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold whitespace-nowrap">관리</span>
-    </div>}
-   </div>
-  </div>
  </div>;
 }
 
