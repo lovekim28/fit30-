@@ -516,6 +516,7 @@ function QuickRecord({data,up,sel,setSel,healthData}){
  };
 
  const importHealthEx=(r)=>{
+  if(cardioId(r)){up(d=>linkCardio(d,healthData?.recent_exercises,r.id));return}
   const label=exLabelOf(r);
   const mins=Math.round(Number(r.duration_min||0));
   const entry={id:uid(),date:String(r.date).slice(0,10),title:`[삼성헬스] ${label}`,vol:0,durationMin:mins,source:'samsung_health',healthId:r.id||'',ex:[label]};
@@ -628,7 +629,7 @@ function QuickRecord({data,up,sel,setSel,healthData}){
      const mins=Math.round(Number(r.duration_min||0));
      const already=selList.some(x=>(r.id&&x.healthId===r.id)||(x.title===`[삼성헬스] ${label}`&&x.durationMin===mins));
      return <div key={r.id||idx} className="flex justify-between items-center gap-2 bg-sky-50 border border-sky-100 rounded-lg px-2.5 py-1.5 text-xs">
-      <span><b>{label}</b> <span className="text-zinc-500">· {mins}분</span></span>
+      <span><b>{healthName(r)}</b> <span className="text-zinc-500">· {mins}분{healthName(r)!==label&&` · 삼성헬스 ${label}`}</span></span>
       <button className={'btn !min-h-[26px] !px-2 text-[11px] '+(already?'opacity-60':'on-em')} disabled={already} onClick={()=>importHealthEx(r)}>{already?'추가됨':'+ 스탬프'}</button>
      </div>;
     })}
@@ -858,7 +859,7 @@ function Workout({data,up,startTimer,healthData,initDate}){
  const fin=finisherOf(day);
  const curBodyW=weightAt(data,recDate||today()).w;
  const finDate=recDate||today(),isFin=x=>x.source==='cardio_finisher'&&x.date===finDate;
- const finRec=(data.history||[]).find(isFin);
+ const finRecs=(data.history||[]).filter(isFin),finRec=finRecs[0],finAuto=finRecs.filter(x=>x.healthId);
  const finTitle=f=>`${finisherLabel(f.opt,f.min)} (마무리)`;
  const finEntry=f=>({date:finDate,title:finTitle(f),vol:0,durationMin:f.min,kcal:finisherCalories(f.opt,f.min,f.inc,f.speed,curBodyW),source:'cardio_finisher',ex:[f.opt.label],detail:finisherDetail(f.opt,f.min,f.inc,f.speed)});
  const setFin=patch=>up(all=>{
@@ -870,12 +871,16 @@ function Workout({data,up,startTimer,healthData,initDate}){
   const next={min:(sw?opt.min:cur?.min)||opt.min||20,inc:(sw?opt.inc:cur?.inc)??opt.inc??8,speed:(sw?opt.speed:cur?.speed)||opt.speed||4.5,...patch};
   d.cardioType=opt.id;d.cardioMin=next.min;d.cardioInc=next.inc;d.cardioSpeed=next.speed;
   d.cardio=finisherLabel(opt,next.min);
-  const h=(all.history||[]).find(x=>isFin(x)&&cur&&x.title===finTitle(cur));
+  // 삼성헬스에서 온 기록은 종류와 시간을 그대로 두고, 인클라인의 경사·속도만 바꿔 다시 계산한다
+  if(opt.id==='incline')(all.history||[]).filter(x=>isFin(x)&&x.healthId&&entryCardio(x)==='incline').forEach(x=>Object.assign(x,finEntry({...finisherOf(d),min:x.durationMin})));
+  const h=(all.history||[]).find(x=>isFin(x)&&!x.healthId&&cur&&x.title===finTitle(cur));
   if(h)Object.assign(h,finEntry(finisherOf(d)));
  });
  const toggleCardioDone=checked=>up(d=>{
   d.history=(d.history||[]).filter(x=>!isFin(x));
-  if(checked&&fin)d.history=[{id:uid(),...finEntry(fin)},...d.history].slice(0,HIST_MAX);
+  if(!checked||!fin)return;
+  const L=healthData?.recent_exercises||[],same=L.filter(r=>r.id&&healthDate(r)===finDate&&cardioId(r)===fin.opt.id&&+r.duration_min>=CARDIO_MIN);
+  if(same.length)same.forEach(r=>linkCardio(d,L,r.id));else d.history=[{id:uid(),...finEntry(fin)},...d.history].slice(0,HIST_MAX);
  });
  return <div className="space-y-3">
   <div className="card space-y-2 border-orange-200 bg-orange-50/40">
@@ -962,6 +967,8 @@ function Workout({data,up,startTimer,healthData,initDate}){
    <div className="flex flex-wrap gap-1.5">
     {FINISHER_OPTIONS.map(o=><button key={o.id} className={'chip '+(fin?.opt.id===o.id?'chip-on':'')} onClick={()=>setFin(fin?.opt.id===o.id?{id:''}:{id:o.id})}>{o.label}</button>)}
    </div>
+   {finAuto.length>0&&<div className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-zinc-700 space-y-1"><b className="text-sky-800">삼성헬스에서 자동으로 기록했어요</b>
+    {finAuto.map(x=><p key={x.id}><b className="text-zinc-900">{x.ex[0]} {x.durationMin}분</b> · 약 {x.kcal}kcal{x.byWatch?' (워치 측정)':x.watchKcal>0?` (워치 값 ${x.watchKcal}kcal${entryCardio(x)==='incline'?', 경사 빠짐':''})`:''}</p>)}</div>}
    {fin?(
     <div className="subcard space-y-2.5">
      <div className="flex flex-wrap items-center gap-1.5">
@@ -977,15 +984,15 @@ function Workout({data,up,startTimer,healthData,initDate}){
      </div>}
      <div className="text-xs text-zinc-600 space-y-0.5">
       <p><b className="text-zinc-900">{fin.opt.label}</b>{fin.opt.id==='incline'&&` · 경사 ${fin.inc}% · ${fin.speed}km/h`} · <b>{fin.min}분</b> · 약 <b className="text-orange-600">{finisherCalories(fin.opt,fin.min,fin.inc,fin.speed,curBodyW)} kcal</b></p>
-      <p className="text-[11px] text-zinc-400">기준 체중 {Number(curBodyW).toFixed(1)}kg{fin.opt.id==='incline'?' · ACSM 경사 걷기 추정식':''}</p>
+      <p className="text-[11px] text-zinc-400">기준 체중 {Number(curBodyW).toFixed(1)}kg{fin.opt.id==='incline'?' · ACSM 경사 걷기 추정식 · 손잡이를 안 잡은 기준':''}</p>
      </div>
      <label className={'flex items-center justify-between rounded-xl px-3 py-2 border cursor-pointer '+(finRec?'bg-emerald-50 border-emerald-200':'bg-white border-zinc-200')}>
-      <span className="text-xs font-bold text-zinc-800">{finRec?`${fmtMD(finDate)} 기록됨 · ${finRec.title}`:'완료 체크 → 기록(스탬프)에 반영'}</span>
+      <span className="text-xs font-bold text-zinc-800">{finRec?`${fmtMD(finDate)} 기록됨 · ${finRecs.map(x=>x.title.replace(' (마무리)','')).join(', ')}`:'완료 체크 → 기록(스탬프)에 반영'}</span>
       <input type="checkbox" checked={!!finRec} onChange={e=>toggleCardioDone(e.target.checked)}/>
      </label>
     </div>
    ):(
-    <p className="text-xs text-zinc-400 border border-dashed border-zinc-200 rounded-xl py-2.5 text-center">유산소 종목을 고르면 시간·경사·속도를 설정하고 완료 체크할 수 있어요.</p>
+    <p className="text-xs text-zinc-400 border border-dashed border-zinc-200 rounded-xl py-2.5 text-center">유산소 종목을 고르면 시간·경사·속도를 설정하고 완료 체크할 수 있어요. 워치로 기록하면 자동으로 들어와요.</p>
    )}
   </div>
   <QuickRecord data={data} up={up} sel={recDate} setSel={setRecDate} healthData={healthData}/>
@@ -1820,6 +1827,32 @@ function TrainResult({data}){
  </>;
 }
 
+// --- 삼성헬스 유산소 → 앱 유산소. 체육관에 트레드밀뿐이라 러닝 종류는 모두 인클라인 워킹으로 본다 ---
+const CARDIO_FROM='2026-12-30',CARDIO_MIN=3; // 이 날짜부터 자동 기록, 3분 미만은 잘못 누른 기록으로 본다
+const cardioId=r=>{const n=`${r?.exercise_name||''} ${r?.title||''}`;return /인클라인|러닝|런닝|트레드밀|조깅|treadmill|running/i.test(n)?'incline':/계단|스텝|스테어|stair/i.test(n)?'stair':/실내 ?자전거|실내 ?사이클/.test(n)?'bike':''};
+const healthName=r=>FINISHER_OPTIONS.find(o=>o.id===cardioId(r))?.label||exLabelOf(r);
+const healthDate=r=>String(r.date||'').slice(0,10);
+const entryCardio=x=>x.durationMin>0?cardioId({exercise_name:x.ex?.[0]||x.title}):'';
+// 아직 기록하지 않은 삼성헬스 유산소. 한 번 가져온 기록은 사용자가 지워도 다시 넣지 않는다(healthSeen)
+const pendingCardio=(d,list)=>(list||[]).filter(r=>r.id&&cardioId(r)&&+r.duration_min>=CARDIO_MIN&&healthDate(r)>=CARDIO_FROM&&!(d.healthSeen||[]).includes(r.id)&&!(d.history||[]).some(x=>x.healthId===r.id));
+const cardioEntry=(d,r,prev)=>{
+ const date=healthDate(r),opt=FINISHER_OPTIONS.find(o=>o.id===cardioId(r)),min=Math.round(+r.duration_min),w=weightAt(d,date).w,watch=Math.round(+r.kcal||0);
+ // 경사·속도는 삼성헬스에 없으므로 앱에서 정한 값을 쓴다: 그날 체크한 기록 > 그 요일 루틴 > 다른 루틴 > 기본값
+ const wd=new Date(date+'T12:00').getDay(),D=d.days||[],plan=[...D.filter((x,i)=>wdOf(x,i)===wd),...D].map(finisherOf).find(f=>f?.opt.id==='incline');
+ const set=prev&&/경사/.test(prev.detail)?parseCardio(prev.detail):plan||opt,inc=set.inc??8,speed=set.speed||4.5;
+ const useWatch=opt.id!=='incline'&&watch>1.5*restOf(d,date).min*min; // 워치는 경사를 몰라서 인클라인은 ACSM 식으로
+ return {date,title:`${finisherLabel(opt,min)} (마무리)`,vol:0,durationMin:min,kcal:useWatch?watch:finisherCalories(opt,min,inc,speed,w),source:'cardio_finisher',ex:[opt.label],detail:finisherDetail(opt,min,inc,speed),healthId:r.id,watchKcal:watch,byWatch:useWatch};
+};
+// 같은 날 손으로 체크한 같은 유산소가 있으면 그 기록을 삼성헬스 값으로 바꾸고, 없으면 새로 넣는다. onlyId는 직접 누른 기록 하나만
+const linkCardio=(d,list,onlyId)=>{
+ const ids=new Set((list||[]).map(r=>r.id)),pick=onlyId?(list||[]).filter(r=>r.id===onlyId&&cardioId(r)&&!(d.history||[]).some(x=>x.healthId===r.id)):pendingCardio(d,list);
+ [...pick].sort((a,b)=>String(a.start_time||'').localeCompare(String(b.start_time||''))).forEach(r=>{
+  const h=d.history||[],prev=h.find(x=>x.date===healthDate(r)&&x.source!=='samsung_health'&&entryCardio(x)===cardioId(r)&&(!x.healthId||!ids.has(x.healthId)));
+  if(prev)Object.assign(prev,cardioEntry(d,r,prev));else d.history=[{id:uid(),...cardioEntry(d,r)},...h].slice(0,HIST_MAX);
+  d.healthSeen=[...(d.healthSeen||[]).filter(x=>x!==r.id),r.id].slice(-300);
+ });
+};
+
 // --- 하루 소모 칼로리: 기초대사(인바디) + 웨이트 + 유산소 + 걷기. 운동은 기초대사를 뺀 순소모로 더해 겹치지 않게 한다 ---
 const LIFT_MET={normal:3.5,hard:5,min:3,max:5}; // Compendium 02054(8~15회 여러 종목, 휴식 포함) / 휴식이 짧고 힘든 날
 const kindOf=n=>/기타 운동|근력|웨이트|기구|역도|서킷|맨몸/.test(n)?'lift':/걷기|워킹|러닝|런닝|조깅/.test(n)?'foot':/자전거/.test(n)?'bike':/계단|스텝퍼/.test(n)?'stair':/일립티컬/.test(n)?'ellip':/로잉/.test(n)?'row':n;
@@ -1833,19 +1866,20 @@ const restOf=(data,date)=>{
 const setCount=x=>Array.isArray(x.detail)&&x.detail.some(e=>cleanSets(e).length)?x.detail.reduce((a,e)=>a+cleanSets(e).length,0):x.vol>0?(x.ex||[1]).length*3:0;
 const dayBurn=(data,health,date,nowMin)=>{
  const R=restOf(data,date),H=(data.history||[]).filter(x=>x.date===date),part=date<today()?1440:date>today()?0:nowMin;
- const S=(health?.recent_exercises||[]).filter(r=>String(r.date||'').slice(0,10)===date).map(r=>({id:r.id,name:exLabelOf(r),min:+r.duration_min||0,kcal:+r.kcal||0,hr:r.hr_count>=3?+r.hr_avg:0}));
- H.filter(x=>x.source==='samsung_health'&&!S.some(s=>s.id&&s.id===x.healthId||s.name===x.ex?.[0]&&Math.round(s.min)===x.durationMin)).forEach(x=>S.push({name:x.ex?.[0]||x.title,min:+x.durationMin||0}));
+ const S=(health?.recent_exercises||[]).filter(r=>String(r.date||'').slice(0,10)===date).map(r=>({id:r.id,name:healthName(r),min:+r.duration_min||0,kcal:+r.kcal||0,hr:r.hr_count>=3?+r.hr_avg:0}));
+ const nameOf=x=>healthName({exercise_name:x.ex?.[0]||x.title});
+ H.filter(x=>x.source==='samsung_health'&&!S.some(s=>s.id&&s.id===x.healthId||s.name===nameOf(x)&&Math.round(s.min)===x.durationMin)).forEach(x=>S.push({name:nameOf(x),min:+x.durationMin||0}));
  const own=H.filter(x=>x.source!=='samsung_health'),cardio=own.filter(x=>x.durationMin>0),lifts=own.filter(x=>!(x.durationMin>0)&&setCount(x)>0);
  const rows=[];let footSteps=0;
  // 유산소: 앱 기록이 있으면 그 값을 쓰고, 같은 종류의 삼성헬스 기록은 다시 더하지 않는다
  cardio.forEach(x=>{const n=x.ex?.[0]||x.title,k=kindOf(n);if(k==='foot')footSteps+=x.durationMin*(/러닝$|조깅/.test(n)?150:110);
-  rows.push({name:n,min:x.durationMin,kcal:Math.max(0,(+x.kcal||0)-R.min*x.durationMin),src:'앱 기록'})});
+  rows.push({name:n,min:x.durationMin,kcal:Math.max(0,(+x.kcal||0)-R.min*x.durationMin),src:x.healthId?(x.byWatch?'워치 측정':'삼성헬스 시간'):'앱 기록',note:/경사/.test(x.detail)?String(x.detail).replace(/ · [\d.]+분$/,''):''})});
  const kinds=new Set(cardio.map(x=>kindOf(x.ex?.[0]||x.title)));
  S.filter(s=>kindOf(s.name)!=='lift'&&!kinds.has(kindOf(s.name))).forEach(s=>{
-  const run=s.name==='러닝',foot=kindOf(s.name)==='foot',watch=s.kcal>1.5*R.min*s.min; // 1.5MET도 안 되면 측정이 안 된 것으로 본다
-  if(foot&&!run&&!(watch&&s.name!=='걷기')){rows.push({name:s.name,min:s.min,kcal:0,src:'걸음에 포함'});return}
-  if(foot)footSteps+=s.min*(run?150:110);
-  rows.push({name:s.name,min:s.min,kcal:watch?s.kcal-R.min*s.min:((run?8:CARDIO_MET[kindOf(s.name)]||4.5)-1)*R.min*s.min,hr:s.hr,src:watch?'워치 측정':'삼성헬스 시간'})});
+  const foot=kindOf(s.name)==='foot',inc=s.name==='인클라인 워킹',watch=s.kcal>1.5*R.min*s.min; // 1.5MET도 안 되면 측정이 안 된 것으로 본다
+  if(foot&&!inc){rows.push({name:s.name,min:s.min,kcal:0,src:'걸음에 포함'});return}
+  if(foot)footSteps+=s.min*110;
+  rows.push({name:s.name,min:s.min,kcal:(watch?s.kcal:inc?inclineKcal(R.w,4.5,8,s.min):(CARDIO_MET[kindOf(s.name)]||4.5)*R.min*s.min)-R.min*s.min,hr:s.hr,src:watch?'워치 측정':'삼성헬스 시간'})});
  // 웨이트: 시간은 삼성헬스, 종목과 세트는 앱. 한 번에 켜 둔 기록이면 그 안의 유산소 시간은 뺀다
  const sets=lifts.reduce((a,x)=>a+setCount(x),0),restSec=n=>(data.days||[]).flatMap(d=>d.ex||[]).find(e=>e.name===n)?.rest||90;
  const est=lifts.reduce((a,x)=>a+(Array.isArray(x.detail)&&x.detail.some(e=>cleanSets(e).length)?x.detail.reduce((b,e)=>b+cleanSets(e).length*(40+restSec(e.name)),0):setCount(x)*130),0)/60;
@@ -1892,7 +1926,7 @@ function BurnCard({data,up,healthData,healthBusy,healthErr,onRefresh,date,setDat
    <div className="flex flex-wrap gap-x-3 text-[11px] text-zinc-600">{parts.map(([t,v,c])=><span key={t}><b className={'inline-block w-2 h-2 rounded-sm align-middle '+c}/> {t} {n(v)}</span>)}</div>
   </div>
   <div className="text-xs">
-   {B.rows.map((x,i)=><div key={i} className="flex justify-between gap-2 border-t border-zinc-100 py-1.5"><span className="min-w-0"><b className="text-zinc-800">{x.name}</b><span className="block text-[11px] text-zinc-500">{x.sets?`${x.sets}세트 · `:''}{Math.round(x.min)}분 · {x.src}{x.watch>0&&` 총 ${n(x.watch)}kcal`}{x.hr>0&&` · 평균 심박 ${x.hr}`}</span>{x.watch>0&&x.met>=LIFT_MET.max&&<span className="block text-[11px] text-amber-700">워치 값이 웨이트 범위보다 높아 줄여서 계산했어요.</span>}</span><b className="text-zinc-900 whitespace-nowrap">{x.src==='걸음에 포함'?'-':n(x.kcal)+'kcal'}</b></div>)}
+   {B.rows.map((x,i)=><div key={i} className="flex justify-between gap-2 border-t border-zinc-100 py-1.5"><span className="min-w-0"><b className="text-zinc-800">{x.name}</b><span className="block text-[11px] text-zinc-500">{x.sets?`${x.sets}세트 · `:''}{Math.round(x.min)}분 · {x.src}{x.note&&` · ${x.note}`}{x.watch>0&&` 총 ${n(x.watch)}kcal`}{x.hr>0&&` · 평균 심박 ${x.hr}`}</span>{x.watch>0&&x.met>=LIFT_MET.max&&<span className="block text-[11px] text-amber-700">워치 값이 웨이트 범위보다 높아 줄여서 계산했어요.</span>}</span><b className="text-zinc-900 whitespace-nowrap">{x.src==='걸음에 포함'?'-':n(x.kcal)+'kcal'}</b></div>)}
    {B.walk>0&&<div className="flex justify-between gap-2 border-t border-zinc-100 py-1.5"><span><b className="text-zinc-800">걷기</b><span className="block text-[11px] text-zinc-500">{Math.round(B.steps).toLocaleString()}보 · 약 {B.km.toFixed(1)}km · 삼성헬스</span></span><b className="text-zinc-900">{n(B.walk)}kcal</b></div>}
    {!B.rows.length&&<p className="border-t border-zinc-100 pt-2 text-zinc-500">이 날은 운동 기록이 없어요.</p>}
   </div>
@@ -1988,9 +2022,9 @@ function Analytics({data,up,healthData,healthBusy,healthErr,onRefreshHealth,init
  const sleepPick=sleepRows.find(r=>r.date===sleepSel)||sleepRows[sleepRows.length-1]||null;
  const sleepOriginDays=['samsung','google','other'].map(o=>[o,sleepRows.filter(r=>(r.sleepObj?.origin||'other')===o).length]).filter(x=>x[1]>0);
 
- const exSessions=(healthData?.recent_exercises||[]).filter(r=>{const d=String(r.date||'').slice(0,10);return d>=dates[0]&&d<=todayStr});
- const exAgg={};
- exSessions.forEach(r=>{const d=String(r.date).slice(0,10),lbl=kindOf(exLabelOf(r))==='lift'&&(data.history||[]).some(x=>x.date===d&&setCount(x)>0)?'루틴(웨이트)':exLabelOf(r);exAgg[lbl]=(exAgg[lbl]||0)+(Number(r.duration_min)||0)});
+ const exAgg={},exKind={웨이트:0,유산소:0,걷기:0};let exCount=0;
+ dates.forEach(d=>dayBurn(data,healthData,d,1440).rows.forEach(x=>{const lbl=x.lift?(x.sets?'루틴(웨이트)':'웨이트'):x.name;
+  exAgg[lbl]=(exAgg[lbl]||0)+x.min;exKind[x.lift?'웨이트':x.name==='걷기'?'걷기':'유산소']+=x.min;exCount++}));
  const exSorted=Object.entries(exAgg).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
  const exTotal=exSorted.reduce((a,[,v])=>a+v,0);
  const exShare=exSorted.slice(0,6);
@@ -2118,7 +2152,7 @@ function Analytics({data,up,healthData,healthBusy,healthErr,onRefreshHealth,init
    <div className="card space-y-2.5">
     <div className="flex justify-between items-center">
      <h3 className="font-bold text-sm text-zinc-900">종목별 운동 시간 비중</h3>
-     <span className="text-[11px] text-zinc-500">{period}일 · 세션 {exSessions.length}건</span>
+     <span className="text-[11px] text-zinc-500">{period}일 · 기록 {exCount}건</span>
     </div>
     {exShare.length>0?<div className="space-y-1.5">
      {exShare.map(([lbl,v],i)=>{
@@ -2128,8 +2162,9 @@ function Analytics({data,up,healthData,healthBusy,healthErr,onRefreshHealth,init
        <div className="h-2 bg-zinc-100 rounded-full overflow-hidden"><div className={'h-2 rounded-full '+exColors[Math.min(i,exColors.length-1)]} style={{width:Math.max(2,pct)+'%'}}/></div>
       </div>;
      })}
-     <p className="text-[10px] text-zinc-500">총 {Math.round(exTotal)}분</p>
-    </div>:(<p className="text-xs text-zinc-400 bg-zinc-50 border border-dashed border-zinc-200 rounded-xl py-2.5 text-center">최근 {period}일 삼성헬스 운동 세션 데이터가 없어요.</p>)}
+     <div className="grid grid-cols-3 gap-1.5 text-center pt-1">{Object.entries(exKind).map(([k,v])=><div key={k} className="bg-zinc-50 border border-zinc-200 rounded-lg py-1.5"><b className="block text-sm text-zinc-900">{Math.round(v)}분</b><span className="text-[11px] text-zinc-500">{k}</span></div>)}</div>
+     <p className="text-[11px] text-zinc-500">총 {Math.round(exTotal)}분 · 삼성헬스 시간을 먼저 쓰고, 없으면 앱 기록으로 계산해요.</p>
+    </div>:(<p className="text-xs text-zinc-400 bg-zinc-50 border border-dashed border-zinc-200 rounded-xl py-2.5 text-center">최근 {period}일 운동 기록이 없어요.</p>)}
    </div>
 
  </div>;
@@ -2176,6 +2211,7 @@ function App(){
  },[healthUrl]);
 
  useEffect(()=>{if(driveToken)fetchHealthSummary()},[driveToken,fetchHealthSummary]);
+ useEffect(()=>{const L=healthData?.recent_exercises;if(driveToken&&ready.current&&pendingCardio(data,L).length)up(d=>linkCardio(d,L))},[data,healthData,driveToken]);
 
  const [navDate,setNavDate]=useState(null);
  const go=(i,{date=null,id=null}={})=>{setNavDate(date);setTab(i);setTimeout(()=>{const el=id&&document.getElementById(id);if(el)el.scrollIntoView();else scrollTo(0,0)},60)};
