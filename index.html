@@ -272,20 +272,70 @@ const wdOf=(d,i)=>d.wd??[1,2,4,5][i]??-1;
 const MN={chest:'가슴',sh:'어깨',rear:'후면어깨',back:'등',bi:'이두',tri:'삼두',quad:'허벅지 앞',glute:'둔근',ham:'허벅지 뒤'};
 const RULES=[[/크런치|레그레이즈|플랭크|카프|일립티컬/,[]],[/레그 컬/,['ham']],[/데드리프트/,['ham','glute'],['back']],[/힙 어덕|이너타이/,['quad'],['glute']],[/힙|글루트|어브덕|아웃타이/,['glute'],['ham']],[/레그|스쿼트|런지/,['quad'],['glute']],[/리어|리버스|페이스/,['rear'],['back']],[/풀|로우/,['back'],['bi','rear']],[/컬/,['bi']],[/사레|레터럴/,['sh']],[/트라이|푸시다운|익스텐션|스컬/,['tri']],[/숄더|오버헤드 프레스/,['sh'],['tri']],[/딥스/,['chest','tri'],['sh']],[/플라이|펙덱|크로스/,['chest']],[/프레스|벤치/,['chest'],['sh','tri']]];
 
+// 남자 몸 근육 그림: 몸 가운데를 x=0으로 둔 오른쪽 절반만 그리고 좌우로 뒤집어 쓴다. [부위, 모양] (부위 없음 = 색이 바뀌지 않는 근육)
+const BODY_SKIN='M0,48 L11,50 C11,62 12,68 17,72 C27,77 40,78 49,85 C59,92 62,104 62,118 C64,132 67,144 68,156 C72,172 76,188 77,204 C80,212 83,222 81,231 C79,241 73,243 70,236 C66,228 65,217 65,207 C59,194 54,178 53,162 C50,150 48,138 47,126 C46,146 40,160 37,176 C35,190 38,202 41,214 C46,238 44,262 39,286 C37,298 38,306 39,318 C41,338 35,362 30,386 C29,396 31,403 37,411 C39,418 30,420 20,419 C14,418 15,409 16,400 C16,380 11,356 12,332 C12,318 14,306 12,294 C9,270 4,246 2,226 L0,222';
+const BODY_FOREARM=['','M56,158 C64,154 69,166 73,184 C75,194 74,202 70,204 C64,196 56,176 56,158 Z'];
+const BODY_FRONT=[
+ ['','M11,60 C14,70 24,76 37,79 L14,84 C9,77 9,68 11,60 Z'],
+ ['chest','M1.5,89 C12,84 25,84 34,91 C42,97 48,106 47,114 C42,126 27,132 14,129 C6,127 1.5,123 1.5,117 Z'],
+ ['sh','M38,80 C51,82 61,92 61,112 C60,121 57,122 54,116 C50,106 44,98 36,92 C32,87 34,81 38,80 Z'],
+ ['bi','M50,115 C57,119 62,128 63,142 C63,153 58,157 55,150 C51,140 47,126 50,115 Z'],
+ BODY_FOREARM,
+ ['','M1.5,132 C6,131 12,132 15,134 L15,146 C10,148 5,148 1.5,147 Z'],
+ ['','M1.5,149 C6,150 11,150 15,148 L15,162 C10,164 5,164 1.5,163 Z'],
+ ['','M1.5,165 C6,166 11,166 15,164 L15,178 C10,180 5,180 1.5,179 Z'],
+ ['','M1.5,181 C6,182 11,182 15,180 C15,194 10,204 1.5,211 Z'],
+ ['','M18,134 C28,132 38,127 44,123 C43,144 37,160 34,176 C33,186 35,192 37,199 C28,202 19,194 18,180 Z'],
+ ['quad','M35,213 C45,232 44,262 37,284 C32,291 31,284 33,275 C38,254 36,236 31,221 C31,215 33,211 35,213 Z'],
+ ['quad','M22,221 C32,224 36,244 33,267 C31,280 26,285 22,278 C15,262 13,236 22,221 Z'],
+ ['quad','M13,252 C18,266 22,278 22,288 C19,297 13,293 12,282 C10,268 10,256 13,252 Z'],
+ ['','M4,224 C12,222 16,228 15,240 C13,250 11,254 9,262 C6,248 4,234 4,224 Z'],
+ ['','M20,293 C25,289 31,290 33,295 C34,302 31,307 26,307 C21,307 18,300 20,293 Z'],
+ ['','M31,310 C39,322 38,346 31,368 C27,350 26,326 31,310 Z'],
+ ['','M15,312 C21,324 23,346 20,366 C14,350 12,330 15,312 Z']
+];
+const BODY_BACK=[
+ ['back','M0,60 L9,63 C14,73 26,78 38,81 C26,90 14,106 0,140 Z'],
+ ['rear','M39,81 C52,83 61,94 61,112 C59,121 54,117 50,108 C44,100 37,96 32,92 C32,86 35,82 39,81 Z'],
+ ['back','M29,94 C38,98 46,106 48,116 C40,120 27,118 18,108 C21,102 25,98 29,94 Z'],
+ ['back','M16,111 C24,121 38,124 47,121 C46,142 40,158 32,173 C22,166 10,152 4,138 C8,128 12,119 16,111 Z'],
+ ['back','M1.5,144 C10,156 20,168 24,176 C22,187 12,194 1.5,197 Z'],
+ ['tri','M50,113 C58,115 64,130 64,146 C63,157 57,155 54,146 C50,134 47,122 50,113 Z'],
+ BODY_FOREARM,
+ ['','M34,176 C35,186 36,192 38,199 C32,193 24,192 18,193 C25,189 30,183 34,176 Z'],
+ ['glute','M1.5,202 C14,193 31,193 39,205 C45,220 38,237 24,239 C10,241 1.5,234 1.5,225 Z'],
+ ['ham','M24,243 C34,242 41,243 41,252 C41,270 37,285 32,297 C26,290 22,262 24,243 Z'],
+ ['ham','M6,243 C14,244 21,244 21,254 C21,272 20,287 17,297 C12,290 7,262 6,243 Z'],
+ ['','M26,305 C37,309 41,328 35,350 C30,357 26,350 25.5,340 Z'],
+ ['','M24,305 C14,308 10,328 15,348 C19,357 23,350 24,340 Z']
+];
 function BodyMap({names}){
  const a=new Set(),b=new Set();
  names.forEach(n=>{const r=RULES.find(x=>x[0].test(n));if(r){r[1].forEach(m=>a.add(m));r[2]?.forEach(m=>b.add(m))}});
  const sub=[...b].filter(m=>!a.has(m));
- const c=m=>a.has(m)?'#f97316':b.has(m)?'#fdba74':'#e4e4e7';
- const E=(m,x,y,rx,ry)=><ellipse cx={x} cy={y} rx={rx} ry={ry} fill={c(m)}/>;
- const Base=({x})=><g fill="#e5e7eb"><circle cx={x} cy="18" r="12"/><rect x={x-22} y="32" width="44" height="72" rx="12"/></g>;
- return <div><svg viewBox="0 0 240 200" className="w-full max-w-[240px] mx-auto" role="img" aria-label="자극 부위 그림">
-  <Base x={60}/><Base x={180}/>
-  {[-1,1].map(s=><g key={s}>{E('sh',60+s*27,40,9,9)}{E('chest',60+s*11,48,11,9)}{E('bi',60+s*33,62,6,13)}{E('quad',60+s*12,132,10,28)}
-   {E('rear',180+s*27,40,9,9)}{E('back',180+s*10,60,10,19)}{E('tri',180+s*33,62,6,13)}{E('glute',180+s*10,101,11,11)}{E('ham',180+s*12,138,9,24)}
-   <ellipse cx={60+s*37} cy="90" rx="5" ry="14" fill="#e5e7eb"/><ellipse cx={180+s*37} cy="90" rx="5" ry="14" fill="#e5e7eb"/><ellipse cx={60+s*12} cy="178" rx="7" ry="18" fill="#e5e7eb"/><ellipse cx={180+s*12} cy="178" rx="7" ry="18" fill="#e5e7eb"/></g>)}
-  <rect x="50" y="60" width="20" height="38" rx="6" fill="#d4d4d8"/><text x="8" y="12" fontSize="10" fill="#71717a">앞</text><text x="128" y="12" fontSize="10" fill="#71717a">뒤</text></svg>
-  <p className="text-xs text-center text-zinc-600"><b className="text-orange-600">주자극</b> {[...a].map(m=>MN[m]).join(', ')||'없음'}{sub.length>0&&' / 보조 '+sub.map(m=>MN[m]).join(', ')}</p></div>}
+ const c=m=>a.has(m)?'#ea580c':b.has(m)?'#fdba74':'#cfc8c2';
+ const half=list=><g>
+  <path d={BODY_SKIN} fill="url(#bmSkin)" stroke="#8d8580" strokeWidth="0.8"/>
+  {list.map(([m,d],i)=><g key={i}><path d={d} fill={c(m)} stroke={a.has(m)?'#9a3412':b.has(m)?'#c2703a':'#9c948e'} strokeWidth="0.7" strokeLinejoin="round"/><path d={d} fill="url(#bmVol)"/></g>)}
+ </g>;
+ const body=(x,list,front)=><g transform={`translate(${x},0)`}>
+  {half(list)}<g transform="scale(-1,1)">{half(list)}</g>
+  {front&&<path d="M-38,203 C-26,203 -12,209 0,212 C12,209 26,203 38,203 C41,210 42,217 42,224 C30,221 14,226 0,234 C-14,226 -30,221 -42,224 C-42,217 -41,210 -38,203 Z" fill="#52525b"/>}
+  <path d="M0,4 C13,4 20,14 19,29 C22,28 22,37 18,39 C16,50 9,60 0,60 C-9,60 -16,50 -18,39 C-22,37 -22,28 -19,29 C-20,14 -13,4 0,4 Z" fill="url(#bmHead)" stroke="#8d8580" strokeWidth="0.8"/>
+  {front?<g fill="none" stroke="#7b736e" strokeWidth="1" strokeLinecap="round">
+   <path d="M-19,29 C-21,10 -11,2 1,2 C13,2 21,11 19,29 C17,24 16,20 14,17 C6,20 -6,19 -13,16 C-16,20 -17,24 -19,29 Z" fill="#3f3f46" stroke="none"/>
+   <path d="M-12,28 C-9,26 -6,26 -4,28 M4,28 C6,26 9,26 12,28" strokeWidth="1.5"/><path d="M-10,32.5 H-5.5 M5.5,32.5 H10 M0,33 L-2,41 H2 M-5,48 C-2,50 2,50 5,48"/></g>
+  :<path d="M-19,30 C-21,10 -11,2 0,2 C11,2 21,10 19,30 C18,40 15,47 10,49 C4,47 -4,47 -10,49 C-15,47 -18,40 -19,30 Z" fill="#3f3f46"/>}
+ </g>;
+ return <div><svg viewBox="0 0 360 430" className="w-full max-w-[340px] mx-auto" role="img" aria-label="남자 몸 앞뒤 자극 부위 그림">
+  <defs>
+   <linearGradient id="bmSkin" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="80" y2="0"><stop offset="0" stopColor="#ece7e3"/><stop offset="0.6" stopColor="#d8d1cb"/><stop offset="1" stopColor="#b9b0a9"/></linearGradient>
+   <radialGradient id="bmHead" cx="0.45" cy="0.4" r="0.65"><stop offset="0" stopColor="#f1ece8"/><stop offset="1" stopColor="#c2b9b2"/></radialGradient>
+   <radialGradient id="bmVol" cx="0.4" cy="0.35" r="0.75"><stop offset="0" stopColor="#fff" stopOpacity="0.42"/><stop offset="0.55" stopColor="#fff" stopOpacity="0"/><stop offset="1" stopColor="#000" stopOpacity="0.2"/></radialGradient>
+  </defs>
+  {body(90,BODY_FRONT,true)}{body(270,BODY_BACK,false)}
+  <text x="6" y="16" fontSize="13" fill="#71717a">앞</text><text x="186" y="16" fontSize="13" fill="#71717a">뒤</text></svg>
+  <p className="text-xs text-center text-zinc-600 mt-1"><b className="text-orange-600">주자극</b> {[...a].map(m=>MN[m]).join(', ')||'없음'}{sub.length>0&&' / 보조 '+sub.map(m=>MN[m]).join(', ')}</p></div>}
 
 const EX_CODE_MAP={0:'기타 운동',2:'배드민턴',8:'자전거',9:'실내 자전거',10:'크로스핏/서킷',16:'댄스',29:'자유 운동',35:'등산',37:'등산',53:'플랭크/코어',55:'러닝머신/달리기',56:'러닝',57:'러닝머신',64:'스쿼트',68:'계단 오르기',69:'천국의 계단',70:'근력 운동',71:'스트레칭',74:'수영',79:'걷기',80:'역도',83:'요가'};
 const exLabelOf=r=>r.exercise_name||EX_CODE_MAP[Number(r.exercise_type)]||r.title||`운동(${r.exercise_type??'기타'})`;
